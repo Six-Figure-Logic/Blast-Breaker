@@ -1,0 +1,7 @@
+## License
+
+Copyright © 2026 Simon Goldish. All rights reserved.
+
+This project is proprietary. You may view the source code, but copying,
+modifying, redistributing, or commercially using it requires prior
+written permission.
