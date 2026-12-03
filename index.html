@@ -409,7 +409,7 @@ window.bbTrack = function(name, params){
     .panel.trop h1{ margin-bottom:6px; }
     .panel.trop .body{ flex:1; min-height:0; overflow:auto; scrollbar-width:thin; scrollbar-color:var(--edge) transparent; }
     .panel.trop .btns{ flex:none; margin-top:10px; }
-    .ver{ margin-top:8px; display:flex; flex-wrap:wrap; justify-content:center; gap:2px 10px; text-align:center; font:700 13px ui-monospace,SFMono-Regular,Menlo,Consolas,'Courier New',monospace; letter-spacing:.5px; color:#5b6272; }
+    .ver{ margin-top:8px; display:flex; flex-wrap:nowrap; white-space:nowrap; justify-content:center; gap:2px 8px; text-align:center; font:700 clamp(10px,2.9vw,13px) ui-monospace,SFMono-Regular,Menlo,Consolas,'Courier New',monospace; letter-spacing:.5px; color:#5b6272; }
     .ver a{ color:#7d8596; text-decoration:none; } .ver a:hover, .ver a:focus-visible{ color:#c4cad6; text-decoration:underline; }
     .panel .btns .sec + .sec{ margin-top:2px; }
     @media (max-height:520px){ .ver, .meta{ display:none; } }
@@ -3373,7 +3373,7 @@ function showMenu(){ mpEnd()                                   // TITLE SCREEN
         const row = document.createElement('div'); row.className = 'sec'; pair.forEach(k => row.appendChild(k)); bx.appendChild(row)
     }
     const ver = document.createElement('div'); ver.className = 'ver'; ver.title = 'Blast Breaker v1.0'
-    ver.innerHTML = '<span>Blast Breaker v1.0</span><span>·</span><span>© 2026 All rights reserved</span><span>·</span><a href="mailto:6figurelogic@gmail.com?subject=Blast%20Breaker%20feedback" target="_blank" rel="noopener" id="fbLink">Submit feedback</a><span>·</span><a href="#" id="privLink">Privacy</a>'
+    ver.innerHTML = '<span>Blast Breaker v1.0</span><span>·</span><span>© 2026</span><span>·</span><a href="mailto:6figurelogic@gmail.com?subject=Blast%20Breaker%20feedback" target="_blank" rel="noopener" id="fbLink">Feedback</a><span>·</span><a href="#" id="privLink">Privacy</a>'
     $('pBtns').after(ver)
     $('fbLink').addEventListener('click', () => trk('feedback_click'))
     $('privLink').addEventListener('click', e => { e.preventDefault(); showPrivacy() })
