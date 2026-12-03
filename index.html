@@ -2,11 +2,34 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<!-- Consent defaults (must run before the Google tag): analytics off by default in EEA/UK/CH until the player allows it -->
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){ dataLayer.push(arguments); }
+gtag('consent', 'default', {ad_storage:'denied', ad_user_data:'denied', ad_personalization:'denied', analytics_storage:'denied', region:['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH'], wait_for_update:500});
+gtag('consent', 'default', {ad_storage:'denied', ad_user_data:'denied', ad_personalization:'denied', analytics_storage:'granted'});
+try { var bbC = localStorage.getItem('bb_consent'); if(bbC === 'granted' || bbC === 'denied') gtag('consent', 'update', {analytics_storage: bbC}); } catch(e){}
+gtag('js', new Date());
+gtag('config', 'G-WMWMWE807E');
+// bbTrack(name, params): sends a gameplay event to Google Analytics; silent if the player declined analytics
+window.bbTrack = function(name, params){
+    try {
+        if(localStorage.getItem('bb_consent') === 'denied') return;
+        var o = {game: 'blast_breaker'};
+        for(var k in params) if(params[k] !== undefined) o[k] = params[k];
+        gtag('event', name, o);
+    } catch(e){}
+};
+</script>
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-WMWMWE807E"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#06080c">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="favicon.png">
 <title>Blast Breaker</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -152,7 +175,7 @@
     .dnote{ min-height:1.2em; font-size:16px; color:#8c98ad; margin:0 0 4px; }
     .hiline{ margin-top:10px; font-size:17px; font-weight:700; letter-spacing:2px; text-transform:uppercase; color:#8c98ad; }
     .hiline b{ color:var(--amber); font-family:'Bungee',Impact,sans-serif; font-weight:400; letter-spacing:1px; margin-left:6px; }
-    .corner{ position:fixed; top:max(12px,env(safe-area-inset-top)); right:12px; display:flex; gap:8px; z-index:11; }
+    .corner{ position:fixed; top:max(24px,env(safe-area-inset-top)); right:max(28px,env(safe-area-inset-right)); display:flex; gap:8px; z-index:11; }
     .corner button{ width:44px; height:44px; border-radius:12px; border:2px solid var(--edge); background:rgba(14,18,28,.85); color:#fff; font-size:20px; cursor:pointer; padding:0; transition:transform .08s,border-color .15s; }
     .corner button:hover{ border-color:var(--amber); transform:translateY(-1px); }
     .corner button:active{ transform:translateY(1px); }
@@ -176,7 +199,6 @@
     .mprow .mps div{ min-width:0; }
     .mprow .mps small{ display:block; font-size:11px; font-weight:700; color:#8c98ad; letter-spacing:1px; text-transform:uppercase; white-space:nowrap; }
     .mprow .mps em{ display:block; font:400 15px 'Bungee',Impact,sans-serif; font-style:normal; color:#fff; overflow-wrap:anywhere; }
-    .hint{ margin-top:18px; text-align:center; font-size:16px; color:#6b7690; letter-spacing:1px; }
     kbd{ display:inline-block; font:700 14px 'Barlow Condensed',Arial,sans-serif; padding:1px 7px; border:1px solid #4a556d; border-bottom-width:3px; border-radius:5px; color:#cdd6e6; background:#1b2231; }
 
     /* ---------- level select ---------- */
@@ -203,6 +225,10 @@
     .panel .lvbtn.done .num::after{ content:' ✓'; color:var(--green); font-size:18px; }
     .gridtop{ display:flex; justify-content:space-between; align-items:center; margin:0 0 12px; gap:10px; flex-wrap:wrap; }
     .gridtop .seg{ margin:0; }
+    .chaosrow{ display:flex; justify-content:center; align-items:center; gap:10px; margin:6px 0; font-size:16px; font-weight:700; letter-spacing:1px; color:#c3ccdb; cursor:pointer; }
+    .chaosrow.lock{ opacity:.55; cursor:default; } .chaosrow.lock .sw input{ cursor:default; }
+    .gridtop .diffcol{ display:flex; flex-direction:column; align-items:center; }
+    .gridtop .chaosrow{ margin:8px 0 0; }
     .gridtop .bestline{ font-size:17px; font-weight:700; color:#8c98ad; letter-spacing:1px; }
     .gridtop .bestline b{ color:var(--amber); font-family:'Bungee',Impact,sans-serif; font-weight:400; }
 
@@ -253,8 +279,8 @@
     /* ---------- title screen on short windows ---------- */
     #overlay{ overflow:auto; align-items:safe center; }
     .logo .l1, .logo .l2{ font-size:clamp(34px, min(11vw, 13vh), 100px); }
-    @media (max-height:700px){ .tagline{ margin:6px 0 14px; font-size:16px; } .seg{ margin:10px 0 4px; } .hiline{ margin-top:6px; } .hint{ margin-top:10px; } .panel .btns{ margin-top:14px; } .panel button.cta{ padding:12px 34px; font-size:24px; } .panel .btns .sec button{ padding:8px 10px; } }
-    @media (max-height:520px){ .hint, .dnote{ display:none; } .tagline{ display:none; } .logo{ margin-bottom:2px; } .panel .btns.stack{ gap:8px; } }
+    @media (max-height:700px){ .tagline{ margin:6px 0 14px; font-size:16px; } .seg{ margin:10px 0 4px; } .hiline{ margin-top:6px; } .panel .btns{ margin-top:14px; } .panel button.cta{ padding:12px 34px; font-size:24px; } .panel .btns .sec button{ padding:8px 10px; } }
+    @media (max-height:520px){ .dnote{ display:none; } .tagline{ display:none; } .logo{ margin-bottom:2px; } .panel .btns.stack{ gap:8px; } }
 
     /* ---------- how to play ---------- */
     .panel .tabs{ display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin-bottom:10px; padding-bottom:4px; overflow:visible; }
@@ -340,12 +366,12 @@
     .set input[type=range]{ -webkit-appearance:none; appearance:none; width:min(46vw,230px); height:8px; border-radius:6px; background:#0b0e14; border:1px solid var(--edge); outline:none; touch-action:pan-x; }
     .set input[type=range]::-webkit-slider-thumb{ -webkit-appearance:none; width:24px; height:24px; border-radius:50%; background:linear-gradient(180deg,var(--amber-hi),var(--amber)); border:2px solid #fff3; box-shadow:0 2px 6px #000a; cursor:pointer; }
     .set input[type=range]::-moz-range-thumb{ width:22px; height:22px; border-radius:50%; background:var(--amber); border:2px solid #fff3; cursor:pointer; }
-    .set .sw{ position:relative; width:56px; height:30px; flex:none; }
-    .set .sw input{ position:absolute; inset:0; opacity:0; margin:0; cursor:pointer; z-index:1; }
-    .set .sw i{ position:absolute; inset:0; border-radius:30px; background:#0b0e14; border:2px solid var(--edge); transition:.15s; }
-    .set .sw i::after{ content:''; position:absolute; top:3px; left:3px; width:20px; height:20px; border-radius:50%; background:#6b7690; transition:.15s; }
-    .set .sw input:checked + i{ background:#1d4d2b; border-color:var(--green); } .set .sw input:checked + i::after{ left:29px; background:var(--green); }
-    .set .sw input:focus-visible + i{ outline:3px solid #fff; outline-offset:2px; }
+    .sw{ position:relative; width:56px; height:30px; flex:none; }
+    .sw input{ position:absolute; inset:0; opacity:0; margin:0; cursor:pointer; z-index:1; }
+    .sw i{ position:absolute; inset:0; border-radius:30px; background:#0b0e14; border:2px solid var(--edge); transition:.15s; }
+    .sw i::after{ content:''; position:absolute; top:3px; left:3px; width:20px; height:20px; border-radius:50%; background:#6b7690; transition:.15s; }
+    .sw input:checked + i{ background:#1d4d2b; border-color:var(--green); } .sw input:checked + i::after{ left:29px; background:var(--green); }
+    .sw input:focus-visible + i{ outline:3px solid #fff; outline-offset:2px; }
     .trophy-top{ display:flex; align-items:center; justify-content:center; gap:14px; margin:0 0 10px; }
     .trophy-top .bar{ flex:1; max-width:300px; height:12px; background:#0b0e14; border:1px solid var(--edge); border-radius:8px; overflow:hidden; }
     .trophy-top .bar i{ display:block; height:100%; background:linear-gradient(90deg,var(--amber),var(--amber-hi)); }
@@ -389,6 +415,21 @@
     @media (max-height:520px){ .ver, .meta{ display:none; } }
     @media (max-width:520px){ .toast b{ font-size:17px; } #tip{ font-size:18px; } }
     @media (max-height:520px){ #tip{ font-size:16px; padding:7px 12px; bottom:15%; width:min(80vw,520px); } #tip .ic{ font-size:22px; } #tip .lbl{ display:none; } .toast{ padding:5px 12px 5px 6px; } .toast .ti{ width:34px; height:34px; font-size:22px; } .toast span.d{ display:none; } }
+
+    /* ---------- analytics consent + privacy policy ---------- */
+    #privLayer a{ color:var(--amber); }
+    #privLayer{ position:fixed; inset:0; z-index:90; display:none; align-items:center; justify-content:center; padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom)); background:rgba(3,5,9,.82); -webkit-backdrop-filter:blur(4px); backdrop-filter:blur(4px); }
+    #privLayer.show{ display:flex; }
+    #privLayer .pv{ width:min(94vw,640px); max-height:92vh; max-height:92dvh; display:flex; flex-direction:column; box-sizing:border-box; background:linear-gradient(180deg,var(--plate-2),var(--plate)); border:2px solid var(--edge); border-radius:14px; color:var(--text); overflow:hidden; box-shadow:0 30px 80px rgba(0,0,0,.7); animation:panelIn .28s cubic-bezier(.2,.9,.3,1.2); }
+    #privLayer h1{ margin:12px 20px 6px; font:400 clamp(22px,4.5vw,30px)/1.1 'Bungee','Impact',sans-serif; color:#fff; text-align:center; }
+    #privLayer .pvb{ flex:1; min-height:0; overflow:auto; padding:0 20px 8px; text-align:left; font-size:17px; line-height:1.35; color:#c3ccdb; touch-action:pan-y; -webkit-user-select:text; user-select:text; scrollbar-width:thin; scrollbar-color:var(--edge) transparent; }
+    #privLayer .pvb h3{ margin:14px 0 4px; font:700 19px 'Barlow Condensed',sans-serif; color:var(--amber); letter-spacing:.5px; text-transform:uppercase; }
+    #privLayer .pvb p{ margin:0 0 8px; } #privLayer .pvb ul{ margin:0 0 8px; padding-left:20px; } #privLayer .pvb li{ margin:3px 0; }
+    #privLayer .pvf{ padding:10px 20px 14px; border-top:1px solid var(--edge); text-align:center; }
+    #privLayer .pvs{ font-size:16px; color:#8c98ad; margin-bottom:8px; } #privLayer .pvs b{ color:#fff; }
+    #privLayer .cbtns{ display:flex; gap:8px; justify-content:center; flex-wrap:wrap; }
+    #privLayer button{ font:700 18px 'Barlow Condensed',sans-serif; padding:8px 18px; border:0; border-radius:10px; cursor:pointer; color:#1a1200; background:linear-gradient(180deg,var(--amber-hi),var(--amber)); }
+    #privLayer button.n{ background:linear-gradient(180deg,#46506a,#3a4357); color:#e8edf5; }
 </style>
 </head>
 <body class="playing">
@@ -408,6 +449,15 @@
             <div class="body" id="pBody"></div>
             <div class="btns" id="pBtns"></div>
         </div>
+    </div>
+</div>
+
+<div id="privLayer" role="dialog" aria-modal="true" aria-labelledby="pvT">
+    <div class="pv">
+        <div class="tape"></div>
+        <h1 id="pvT">Privacy &amp; analytics</h1>
+        <div class="pvb" id="pvBody"></div>
+        <div class="pvf"><div class="pvs" id="pvStat"></div><div class="cbtns"><button id="pvOn">Allow analytics</button><button id="pvOff" class="n">Turn off</button><button id="pvX" class="n">Close</button></div></div>
     </div>
 </div>
 
@@ -476,6 +526,8 @@ const CFG = {
     /* ---------- multi-player hand-over after a lost life (seconds) ---------- */
     mpSwap: {hold: 0.8, fadeOut: 0.6, dark: 0.5, fadeIn: 0.6},
 
+    lostDelay: 1.8,                            // single player: pause with a "BALL LOST" message before the next ball is docked (seconds)
+
     /* ---------- pills ---------- */
     pillW: 68, pillH: 34,                      // pill sprite size
     pillChance: 0.20, pillChanceMin: 0.12,     // drop chance per destroyed brick (falls with level to the min)
@@ -519,6 +571,10 @@ const CFG = {
     idleBhSec: 30,                             // no breakable brick or paddle hit for this long: a black hole drifts in
     driftBhSpeed: 140,                         // drifting hole speed (px/s), crosses left to right
     driftFirst: 5,                             // Event Horizon level: first drifter, seconds after the launch-ready state (level start / lost ball), launched or not
+    /* CHAOS MODE (reward for all trophies): a black and a white hole roam the screen, and pills drop more often */
+    chaos: {need: 50,                           // trophies needed to unlock the checkbox (set to 0 to try it out)
+            speed: 140,                         // roaming hole speed (px/s)
+            pillMult: 2},                       // pill drop chance multiplier
     driftRespawn: 1.5,                         // Event Horizon level: seconds before the next drifter enters
     bhSec: 12, bhMax: 3,                       // lifetime, and how many may exist (the oldest is removed)
     bhRadius: 330, bhHorizon: 11,              // pull radius; swallow distance
@@ -581,7 +637,7 @@ function rr(g, x, y, w, h, r){
 
 
 /* ----------------------------- settings ----------------------------- */
-const SETTINGS_DEF = {music: 0.6, sfx: 1, shake: true, flash: true, tips: true, sens: 1, skin: 'classic'}
+const SETTINGS_DEF = {music: 0.6, sfx: 1, shake: true, flash: true, tips: true, sens: 1, skin: 'classic', chaos: false}
 const settings = Object.assign({}, SETTINGS_DEF)
 try { Object.assign(settings, JSON.parse(localStorage.getItem('bb_settings') || '{}')) } catch(e){}
 const saveSettings = () => { try { localStorage.setItem('bb_settings', JSON.stringify(settings)) } catch(e){} }
@@ -1118,6 +1174,7 @@ const ACH = [
     {id: 'millionaire', icon: '💰', name: 'Millionaire',    desc: 'Score 1,000,000 in a single run'},
     {id: 'sixfig',      icon: '💯', name: 'Six-Figure Club',  desc: 'Score 100,000 in a single run'},
     {id: 'wrecker',     icon: '🧱', name: 'Wrecking Crew',    desc: 'Break 10,000 bricks (all time)', prog: () => [stats.bricks, 10000]},
+    {id: 'survivor',    icon: '🛟', name: 'Survivor',         desc: 'Bounce long enough to earn the endgame lightning strike (100 bounces)'},
     {id: 'popper',      icon: '💊', name: 'Pill Popper',      desc: 'Collect 1,000 pills (all time)', prog: () => [stats.pills, 1000]}
 ]
 /* tiered trophies: each tier is its own trophy. stat = a key in `stats` (all time, with progress bar) or a per-run value fed to statAch() */
@@ -1129,24 +1186,24 @@ function tier(stat, at, icon, name, desc){
 }
 function statAch(s, v){ const t = TIERS[s]; if(t) for(const a of t) if(v >= a.at && !ach[a.id]) unlockAch(a.id) }
 const fmtN = n => n.toLocaleString('en-US')
-for(const [n, nm] of [[100, 'Brick Breaker'], [1000, 'Demolisher'], [10000, 'Rubble Maker'], [100000, 'Quarry Master']]) tier('bricks', n, '🧱', nm, 'Break ' + fmtN(n) + ' bricks (all time)')
+for(const [n, nm] of [[100, 'Brick Breaker'], [1000, 'Demolisher'], [100000, 'Quarry Master']]) tier('bricks', n, '🧱', nm, 'Break ' + fmtN(n) + ' bricks (all time)')
 for(const [n, nm] of [[50, 'Pill Taster'], [500, 'Pill Collector'], [5000, 'Pharmacist']]) tier('pills', n, '💊', nm, 'Collect ' + fmtN(n) + ' pills (all time)')
-for(const [n, nm] of [[200, 'Legendary']]) tier('combo', n, '🔥', nm, 'Reach a ' + n + '-hit combo')
-for(const [n, nm] of [[5, 'Juggler'], [20, 'Ball Pit'], [36, 'Maximum Overload']]) tier('balls', n, n === 5 ? '🤹' : '🎱', nm, 'Have ' + n + ' balls in play at once')
+for(const [n, nm] of [[200, 'Legendary']]) tier('combo', n, '👑', nm, 'Reach a ' + n + '-hit combo')
+for(const [n, nm] of [[5, 'Juggler'], [20, 'Ball Pit'], [36, 'Maximum Overload']]) tier('balls', n, n === 5 ? '🤹' : n === 20 ? '🫧' : '🎱', nm, 'Have ' + n + ' balls in play at once')
 tier('lvtnt', 10, '🪔', 'Firebug', 'Detonate 10 TNT bricks in one level')
 tier('foam', 50, '🪶', 'Feather Fury', 'Destroy 50 bricks with a foam ball (all time)')
 tier('osmium', 50, '🏗️', 'Heavy Metal', 'Destroy 50 bricks with an XXL osmium ball (all time)')
-for(const [n, nm] of [[500, 'Singularity']]) tier('eaten', n, '🕳️', nm, 'Watch black holes eat ' + n + ' pills (all time)')
+for(const [n, nm] of [[500, 'Singularity']]) tier('eaten', n, '🔘', nm, 'Watch black holes eat ' + n + ' pills (all time)')
 for(const [n, nm] of [[10, 'Rookie'], [50, 'Veteran'], [100, 'Legend']]) tier('levels', n, '🏁', nm, 'Clear ' + n + ' levels (all time)')
 for(const [n, nm] of [[10, 'Static Shock'], [50, 'Power Cut'], [200, 'Blackout']]) tier('stuns', n, '⚡', nm, 'Stun a turret ' + n + ' times (all time)')
 tier('lvtnt', 50, '💣', 'Demolition Man', 'Detonate 50 TNT bricks in one level')
-for(const n of [10, 20, 50, 100]) tier('maxDmg', n, '💥', 'Damage ×' + n, 'Hit for ×' + n + ' damage (the HUD dmg number)')
+for(const n of [10, 20, 50, 100]) tier('maxDmg', n, '💥', 'Damage ×' + n, 'Hit for ×' + n + ' damage')
 /* trophy categories: display order (ids in order within each group) */
 const TCATS = [
-    ['Progress', ['first_clear', 'levels_10', 'levels_50', 'levels_100', 'lvl20', 'hard10', 'castle', 'flawless', 'stars', 'sixfig', 'millionaire']],
+    ['Progress', ['first_clear', 'levels_10', 'levels_50', 'levels_100', 'lvl20', 'survivor', 'hard10', 'castle', 'flawless', 'stars', 'sixfig', 'millionaire']],
     ['Combos', ['combo20', 'combo50', 'combo100', 'combo_200']],
     ['Balls in play', ['balls_5', 'pinball', 'balls_20', 'balls_36']],
-    ['Bricks', ['bricks_100', 'bricks_1000', 'wrecker', 'bricks_10000', 'bricks_100000']],
+    ['Bricks', ['bricks_100', 'bricks_1000', 'wrecker', 'bricks_100000']],
     ['TNT', ['lvtnt_10', 'pyro', 'lvtnt_50']],
     ['Pills', ['pills_50', 'pills_500', 'popper', 'pills_5000']],
     ['Black holes', ['spat', 'hungry', 'eaten_500']],
@@ -1170,7 +1227,7 @@ const CHAINS = [
     ['first_clear', 'levels_10', 'levels_50', 'levels_100'],
     ['combo20', 'combo50', 'combo100', 'combo_200'],
     ['balls_5', 'pinball', 'balls_20', 'balls_36'],
-    ['bricks_100', 'bricks_1000', 'wrecker', 'bricks_10000', 'bricks_100000'],
+    ['bricks_100', 'bricks_1000', 'wrecker', 'bricks_100000'],
     ['lvtnt_10', 'pyro', 'lvtnt_50'],
     ['pills_50', 'pills_500', 'popper', 'pills_5000'],
     ['hungry', 'eaten_500'],
@@ -1186,6 +1243,8 @@ function lessersOf(id){ for(const c of CHAINS){ const i = c.indexOf(id); if(i >=
     if(ch) store('bb_ach', JSON.stringify(ach))
 }
 const trophyCount = () => ACH.filter(a => ach[a.id]).length
+const chaosOpen = () => trophyCount() >= CFG.chaos.need
+const chaosOn = () => !MP && settings.chaos && chaosOpen()      // single-player only
 let pendingAch = []                        // trophies earned during the current level, shown after it ends
 
 const SKINS = [
@@ -1228,6 +1287,7 @@ function unlockAch(id){
     const a = ACH.find(x => x.id === id); if(!a) return
     for(const lid of lessersOf(id)) if(!ach[lid] && !achEver[lid]){ ach[lid] = Date.now(); achEver[lid] = 1; if(!pendingAch.includes(lid)) pendingAch.push(lid) }
     achEver[id] = 1; saveStats()
+    trk('unlock_achievement', {achievement_id: id, achievement_name: a.name})
     store('bb_achEver', JSON.stringify(achEver))
     store('bb_ach', JSON.stringify(ach))
     if(state === 'playing' || state === 'ready' || state === 'paused') toast(a.icon, 'Achievement unlocked', '', '', 'mini')    // small and quiet mid-level; the full list comes after the level
@@ -1248,6 +1308,20 @@ function showAchPopup(){
     h += '</div><div class="prow"><button class="go" id="popOk">Nice!</button></div>'
     popLayer(h, L => L.querySelector('#popOk').addEventListener('click', closePop))
 }
+// one-time "CHAOS MODE unlocked" message: after the level that earned the last trophy, or on the next visit to the title screen
+let chaosSeen = false
+try { chaosSeen = localStorage.getItem('bb_chaosseen') === '1' } catch(e){}
+const chaosNews = () => !MP && !chaosSeen && chaosOpen()
+function showChaosPopup(){
+    if(!chaosNews() || state === 'playing' || state === 'ready' || $('popLayer').classList.contains('show')) return
+    chaosSeen = true; store('bb_chaosseen', '1')
+    const h = '<h2>🫯 CHAOS MODE unlocked!</h2><div class="ppow">A black hole and a white hole roam the screen, and pills drop twice as often.<br>Switch it on or off on the title screen or in level select.</div><div class="prow"><button class="go" id="popOn">Turn it on</button><button class="alt" id="popOk">Later</button></div>'
+    popLayer(h, L => {
+        L.querySelector('#popOn').addEventListener('click', () => { settings.chaos = true; saveSettings(); const c = $('chaosBox'); if(c) c.checked = true; closePop() })
+        L.querySelector('#popOk').addEventListener('click', closePop)
+    })
+    Snd.play('ach')
+}
 function showSkinPopup(){
     const ns = newSkins(); if(!ns.length) return
     const sk = ns[ns.length - 1]
@@ -1255,8 +1329,8 @@ function showSkinPopup(){
     store('bb_skinseen', JSON.stringify(skinSeen))
     const h = '<h2>🎨 New paddle unlocked!</h2><div class="bigpd" style="background:linear-gradient(180deg,' + sk.a + ',' + sk.b + ' 45%,' + sk.c + ')"></div><div class="pname">' + esc(sk.name) + '</div><div class="ppow">' + esc(SKIN_POWERS[sk.id] || '') + '</div><div class="prow"><button class="go" id="popEq">Equip it</button><button id="popOk">Later</button></div>'
     popLayer(h, L => {
-        L.querySelector('#popEq').addEventListener('click', () => { settings.skin = sk.id; saveSettings(); closePop() })
-        L.querySelector('#popOk').addEventListener('click', closePop)
+        L.querySelector('#popEq').addEventListener('click', () => { settings.skin = sk.id; saveSettings(); closePop(); showChaosPopup() })
+        L.querySelector('#popOk').addEventListener('click', () => { closePop(); showChaosPopup() })
     })
 }
 // called when a level-clear / game-over panel is on screen: paddle popup first (if any), plus the glowing button for the trophy list
@@ -1264,7 +1338,7 @@ function achButton(){
     if(!pendingAch.length) return []
     return [{label: '🏆 Achievements unlocked (' + pendingAch.length + ')', cls: 'achbtn', keep: true, fn: () => showAchPopup()}]
 }
-function postLevelPopups(){ if(newSkins().length) setTimeout(showSkinPopup, 450) }
+function postLevelPopups(){ if(newSkins().length) setTimeout(showSkinPopup, 450); else if(chaosNews()) setTimeout(showChaosPopup, 450) }
 
 /* ---------------- pre-level intro cards ----------------
    No on-screen tips during play. Instead a short card appears before a level, only on the level where something is NEW
@@ -1299,6 +1373,7 @@ const BRIEFS = [
         ['↩️', 'Black and white holes bend the turrets\' bolts. A bolt that hits a turret <b>destroys it</b>. Nothing else can.']]}
 ]
 let booted = false
+let runId = '', attempts = {}, skipLvTrack = false      // analytics: run id, tries per level this session, true while a rotation restarts the level
 function levelIntro(){
     const after = () => {
         banner = {title: 'Level ' + level, sub: patternFor(level).name, t: 0, dur: 2.4}
@@ -1335,6 +1410,7 @@ function shareText(kind){
     return '💥 BLAST BREAKER · reached level ' + level + ' (' + DIFFS[diff].name + ')\n' + fmt(score) + ' pts · best combo ×' + run.bestCombo + ' · ' + run.bricks + ' bricks\n🏆 ' + trophyCount() + '/' + ACH.length + ' trophies\nCan you beat it?' + url
 }
 async function doShare(text, el){
+    trk('share', {method: lastPointerType === 'touch' ? 'native' : 'copy', content_type: state === 'gameover' ? 'game_over' : 'level_clear'})
     const orig = el.innerHTML
     const done = msg => { el.innerHTML = msg; setTimeout(() => { el.innerHTML = orig }, 1800) }
     try { if(navigator.share && lastPointerType === 'touch'){ await navigator.share({text}); return } } catch(e){ if(e && e.name === 'AbortError') return }
@@ -1430,14 +1506,13 @@ function scoreMods(){   // list of [label, amount] score modifiers: risky pills 
     if(stickyUses > 0) m.push(['Sticky paddle', -0.10])
     if(laserShots > 0) m.push(['Lasers', -0.10])
     if(shieldActive()) m.push(['Safety net', -0.20])
-    if(scoreXActive()) m.push(['Double points', 1.0])
     if(bholes.length) m.push(['Black hole', 0.15 * bholes.length])
     return m
 }
 function scoreMult(){
     let m = 1
     for(const x of scoreMods()) m += x[1] * 2   // each modifier counts double; total clamped to x0.25..x6
-    return clamp(m, 0.25, 6)
+    return clamp(m, 0.25, 6) * (scoreXActive() ? 2 : 1)   // Double points: a true x2, applied after all other modifiers and the clamp
 }
 const comboMult = c => 1 + Math.min(c, CFG.comboCap) * CFG.comboStep   // combo bonus: +20% per hit, capped at CFG.comboCap hits
 
@@ -1761,10 +1836,9 @@ function drawBrick(b){
     }
     const mx = x + w / 2, my = y + h / 2
     if(b.kind === 'red' || b.kind === 'blue'){
-        const dn = b.kind === 'red'
-        g.beginPath()
-        g.moveTo(mx - 6.5, my + (dn ? -4 : 4)); g.lineTo(mx + 6.5, my + (dn ? -4 : 4)); g.lineTo(mx, my + (dn ? 5 : -5)); g.closePath()
-        g.fillStyle = 'rgba(255,255,255,.95)'; g.fill()
+        g.fillStyle = 'rgba(255,255,255,.95)'
+        g.fillRect(mx - 6, my - 1.75, 12, 3.5)                    // red = minus
+        if(b.kind === 'blue') g.fillRect(mx - 1.75, my - 6, 3.5, 12)   // blue = plus
     } else if(b.kind === 'gun' || b.kind === 'shield'){
         g.font = '13px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",Arial,sans-serif'
         g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'
@@ -1949,11 +2023,11 @@ function killBrick(b, o){
     else if(b.kind === 'shield') spawnPill(dx_, dy_, null, 'shield')
     else {
         const chance = fireActive() ? CFG.fireDropChance : Math.max(CFG.pillChanceMin, CFG.pillChance - 0.005 * (level - 1))   // plain bricks: base chance falls with level; a fireball drops far fewer pills
-        if(Math.random() < chance) spawnPill(dx_, dy_)
+        if(Math.random() < chance * (chaosOn() ? CFG.chaos.pillMult : 1)) spawnPill(dx_, dy_)
     }
 
     if(b.tnt) explode(b, o.combo || 0)
-    if(bricksLeft <= 0 && (state === 'playing' || state === 'ready')) startClear()
+    if(bricksLeft <= 0 && (state === 'playing' || state === 'ready' || state === 'lostball')) startClear()   // a late TNT fuse can finish the level during the gap
 }
 
 // kills a brick; armed TNT in a chain waits a short fuse so blasts ripple
@@ -1980,11 +2054,13 @@ function damageBrick(b, dmg, o){
 }
 
 // TNT blast: bricks next to it die, bricks two cells away lose 1 HP
-function explode(b, combo){
+function explode(b, combo, turret){   // turret = a destroyed tower using the same blast (not counted as a TNT brick)
     const cx = b.x + b.w / 2, cy = b.y + b.h / 2
-    lv.tnt++; stats.tnt++
-    if(lv.tnt >= 20) unlockAch('pyro')
-    statAch('lvtnt', lv.tnt)
+    if(!turret){
+        lv.tnt++; stats.tnt++
+        if(lv.tnt >= 20) unlockAch('pyro')
+        statAch('lvtnt', lv.tnt)
+    }
     const agg = {pts: 0, n: 0}
     const o = {combo, defer: true, agg, ox: cx, oy: cy}
     for(let dr = -2; dr <= 2; dr++){
@@ -2378,7 +2454,7 @@ function stepBall(b, dt){
 // picks and drops a pill. cat 'bad' / 'good' limits the pool; forceKey names one. Weights: base w, 0 before the pill's unlock level,
 // bad pills grow 10% per level, difficulty tilts good vs bad, x3 fades out as the ball count rises.
 function spawnPill(x, y, cat, forceKey){
-    if(pills.length >= CFG.maxPillsOnScreen + ((cat || forceKey) ? 6 : 0)) return
+    if(pills.length >= CFG.maxPillsOnScreen * (chaosOn() ? CFG.chaos.pillMult : 1) + ((cat || forceKey) ? 6 : 0)) return
     let key = forceKey
     if(!key){
         const hasMulti = pills.some(p => p.key === 'multi')
@@ -2462,6 +2538,7 @@ function collect(p){
     const t = p.type
     run.pills = (run.pills || 0) + 1
     lv.pills++; stats.pills++
+    lv.pt = lv.pt || {}; lv.pt[p.key || t.name] = (lv.pt[p.key || t.name] || 0) + 1
     if(stats.pills >= 1000) unlockAch('popper')
     statAch('pills', stats.pills)
     if(p.spit) unlockAch('spat')
@@ -2490,6 +2567,29 @@ function collect(p){
 }
 
 /* black holes ---------------------------------------------------------- */
+function dropOldest(arr, max, color){            // over the limit: the oldest ordinary hole vanishes (chaos holes don't count)
+    const own = arr.filter(h => !h.chaos)
+    if(own.length >= max){ const o = own[0]; arr.splice(arr.indexOf(o), 1); ring(o.x, o.y, 60, 0.4, color) }
+}
+// CHAOS MODE: the pair enters from opposite sides at random angles and stays for as long as the ball is in play
+function updateChaos(){
+    if(!chaosOn()){ bholes = bholes.filter(h => !h.chaos); wholes = wholes.filter(h => !h.chaos); return }
+    if(state !== 'playing' || bholes.some(h => h.chaos)) return
+    const side = Math.random() < 0.5 ? 1 : -1                  // 1 = black hole from the left
+    const enter = dir => {
+        const a = rand(0.35, 1.05) * (Math.random() < 0.5 ? -1 : 1), v = CFG.chaos.speed
+        return {x: dir > 0 ? -40 : W + 40, y: rand(CFG.ceiling + 80, padY - 180), vx: dir * Math.cos(a) * v, vy: Math.sin(a) * v, chaos: true, born: gt, until: Infinity, f: 0}
+    }
+    bholes.push(enter(side)); wholes.push(enter(-side))
+    Snd.play('bhole'); Snd.play('whole')
+    floater(W / 2, 360, 'CHAOS!', '#ff9bff', 34, 1.6, 'Bungee, Impact, sans-serif')
+}
+function roam(h, dt){                            // moves a chaos hole; it bounces off the sides, the ceiling and a floor kept clear of the paddle
+    const m = 24, top = CFG.ceiling + m, bot = padY - 110
+    h.x += h.vx * dt; h.y += h.vy * dt
+    if((h.x < m && h.vx < 0) || (h.x > W - m && h.vx > 0)) h.vx = -h.vx
+    if((h.y < top && h.vy < 0) || (h.y > bot && h.vy > 0)) h.vy = -h.vy
+}
 function bhSpot(){                               // any empty spot in the playfield: clear of live bricks, wormholes and other black holes
     const lo = CFG.ceiling + 50, hi = padY - 110
     for(let tries = 0; tries < 80; tries++){
@@ -2505,14 +2605,14 @@ function bhSpot(){                               // any empty spot in the playfi
 // spawns a black hole at a free spot; beyond CFG.bhMax the oldest one vanishes
 function addBlackHole(){
     const sp = bhSpot(), x = sp.x, y = sp.y
-    if(bholes.length >= CFG.bhMax){ const o = bholes.shift(); ring(o.x, o.y, 60, 0.4, 'rgb(170,110,255)') }
+    dropOldest(bholes, CFG.bhMax, 'rgb(170,110,255)')
     bholes.push({x, y, born: gt, until: gt + CFG.bhSec, f: 0})
     ring(x, y, 90, 0.5, 'rgb(170,110,255)')
     Snd.play('bhole')
 }
 // drifting black hole: crosses the screen left to right. Idle version (loop=false) rescues a stalled ball / wormhole loop; loop=true is the endless Event Horizon feed
 function driftBlackHole(loop){
-    if(bholes.length >= CFG.bhMax){ const o = bholes.shift(); ring(o.x, o.y, 60, 0.4, 'rgb(170,110,255)') }
+    dropOldest(bholes, CFG.bhMax, 'rgb(170,110,255)')
     const y = bhSpot().y, vx = CFG.driftBhSpeed
     bholes.push({x: loop ? -40 : 0, y, vx, born: gt, until: gt + (loop ? (W + 80) : W) / vx, f: 0})
     ring(loop ? 0 : 0, y, 90, 0.5, 'rgb(170,110,255)')
@@ -2525,7 +2625,8 @@ function updateBlackHoles(dt){
     for(let i = bholes.length - 1; i >= 0; i--){
         const h = bholes[i]
         if(gt >= h.until){ ring(h.x, h.y, 70, 0.4, 'rgb(170,110,255)'); bholes.splice(i, 1); continue }
-        if(h.vx) h.x += h.vx * dt
+        if(h.chaos) roam(h, dt)
+        else if(h.vx) h.x += h.vx * dt
         h.f = Math.max(0, Math.min(1, (gt - h.born) / 0.8, (h.until - gt) / 1.0))
         for(let k = 0; k < 2; k++){
             if(Math.random() < dt * 40 * h.f)
@@ -2535,10 +2636,9 @@ function updateBlackHoles(dt){
 }
 
 /* castle guards --------------------------------------------------------- */
-const gBooms = []                                                                    // delayed secondary blasts of a destroyed turret
 // places the two turrets (only on patterns with guards: true); the right one fires half a cycle later
 function initGuards(){
-    gZaps = []; padFreeze = 0; gBooms.length = 0
+    gZaps = []; padFreeze = 0
     const gw = Math.max(2, Math.round(5 / (VC / CFG.cols))), gx = gw * CFG.brickW / 2     // each tower covers ~5 virtual columns (desktop: x = 100)
     guards = patternFor(level).guards ? [
         {x: gx, y: CFG.brickTop - 8, c0: 0, c1: gw - 1, t: CFG.guard.every, live: true, stun: 0},
@@ -2557,31 +2657,28 @@ function stunGuard(gd, dur){                                                   /
     for(let k = 0; k < 14; k++) spark(gd.x, gd.y - 3, rand(0, 6.283), rand(80, 300), 0.45, k % 2 ? '#ff5fd2' : '#ffd6f5')
     addShake(0.08); Snd.play('bad')
 }
-function blast(x, y, k){                                                   // big green-orange explosion: white core, shockwave rings, sparks, flying chunks, smoke
-    flashFx(x, y, 170 * k, 0.3, spr.glowWhite); flashFx(x, y, 140 * k, 0.55, spr.glowBoom); flashFx(x, y, 110 * k, 0.8, spr.glowGreen)
-    ring(x, y, 70 * k, 0.35, 'rgb(255,255,255)'); ring(x, y, 130 * k, 0.55, 'rgb(255,200,90)'); ring(x, y, 190 * k, 0.8, 'rgb(120,255,150)')
-    const cols = ['#ffffff', '#ffd24a', '#ff7a18', '#7dff9a']
-    for(let i = 0; i < 30 * k + 6; i++) spark(x, y, rand(0, 6.283), rand(140, 640) * k + 60, rand(0.4, 0.95), cols[i % 4])
-    for(let i = 0; i < 7 * k + 2; i++) chunk(x + rand(-10, 10), y, rand(-260, 260), rand(-460, -120), i % 2 ? '#233326' : '#6fe08a', rand(3, 7))
-    for(let i = 0; i < 5; i++) smoke(x + rand(-14, 14), y + rand(-8, 8), rand(18, 34) * k, rand(0.6, 1.1))
-    addShake(0.4 * k); Snd.play('boom')
-}
 function killGuard(gd){                                                    // ricochet: the tower is destroyed for good (nothing else kills one)
     gd.live = false; gd.dead = true; gd.stun = 0
-    blast(gd.x, gd.y - 3, 1)
-    gBooms.push({x: gd.x - 16, y: gd.y - 10, t: 0.1, k: 0.55}, {x: gd.x + 14, y: gd.y + 2, t: 0.2, k: 0.5}, {x: gd.x, y: gd.y - 14, t: 0.32, k: 0.7})
-    skyFlash = Math.min(1, skyFlash + 0.5)
+    gd.booms = 2; gd.boomT = 0.33                                          // 3 blasts in all: one now, two more 0.33s apart
+    turretBlast(gd, 0)
+}
+function turretBlast(gd, dc){                                              // a TNT blast just above the top row, dc columns left/right of the tower's centre
+    const c = Math.floor((gd.c0 + gd.c1) / 2) + dc
+    explode({x: gd.x + dc * CFG.brickW - CFG.brickW / 2, y: gd.y - CFG.brickH / 2, w: CFG.brickW, h: CFG.brickH, r: -1, c}, 0, true)
 }
 function guardHit(x, y){                                                  // is this point on a live tower? (generous box: the tower is a 36x14 dome)
     for(const gd of guards) if(gd.live && Math.abs(x - gd.x) < 22 && y > gd.y - 18 && y < gd.y + 16) return gd
     return null
 }
-// turret loop: paddle freeze countdown, delayed blasts, stun recovery, charge + fire a bolt at the paddle every CFG.guard.every s, bolt flight (bent by holes), bolt vs turret / paddle
+// turret loop: paddle freeze countdown, stun recovery, charge + fire a bolt at the paddle every CFG.guard.every s, bolt flight (bent by holes), bolt vs turret / paddle
 function updateGuards(dt){
     if(padFreeze > 0) padFreeze = Math.max(0, padFreeze - dt)
-    for(let i = gBooms.length - 1; i >= 0; i--){ const bm = gBooms[i]; if((bm.t -= dt) <= 0){ blast(bm.x, bm.y, bm.k); gBooms.splice(i, 1) } }
     for(const gd of guards){
-        if(gd.dead){ if(Math.random() < dt * 5) smoke(gd.x + rand(-8, 8), gd.y + 4, rand(10, 20), rand(0.7, 1.2)); continue }   // smouldering wreck
+        if(gd.dead){
+            if(gd.booms > 0 && (gd.boomT -= dt) <= 0){ gd.booms--; gd.boomT += 0.33; turretBlast(gd, gd.booms ? -2 : 2) }
+            if(Math.random() < dt * 14) spark(gd.x + rand(-14, 14), gd.y + 6, rand(-2.2, -0.9), rand(50, 150), rand(0.35, 0.7), Math.random() < 0.5 ? '#ff7a18' : '#ffd24a')   // burning wreck throws embers
+            continue
+        }
         if(gd.stun > 0){
             gd.stun = Math.max(0, gd.stun - dt)
             if(gd.live && Math.random() < dt * 30 * (0.35 + 0.65 * gd.stun / (gd.stunMax || CFG.guard.stun)))       // crackle fades as it recovers
@@ -2622,11 +2719,32 @@ function updateGuards(dt){
         } else if(z.y > H + 20 || z.y < CFG.ceiling - 20 || z.x < -20 || z.x > W + 20) gZaps.splice(i, 1)
     }
 }
+// destroyed turret: broken, red-hot base and stump with flickering flames
+function drawWreck(gd){
+    const g = ctx, x = gd.x, y = gd.y, t = performance.now() / 1000
+    const shape = pts => { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(x + p[0], y + p[1]) : g.moveTo(x + p[0], y + p[1])); g.closePath() }
+    g.globalCompositeOperation = 'lighter'
+    drawGlow(spr.glowBoom, x, y + 2, 62, 0.65 + 0.2 * Math.sin(t * 9 + x))
+    g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'
+    g.lineJoin = 'round'; g.lineWidth = 2; g.strokeStyle = '#ff8a2a'; g.fillStyle = '#5a5f66'
+    shape([[-21, 14], [-19, 4], [-12, 7], [-9, -4], [-4, 3], [1, 1], [5, 8], [12, -1], [14, 6], [20, 5], [21, 14]]); g.fill(); g.stroke()
+    shape([[-27, 14], [-24, 8], [-20, 14]]); g.fill(); g.stroke()
+    shape([[23, 14], [27, 9], [30, 14]]); g.fill(); g.stroke()
+    for(const [dx, h, w, ph] of [[-11, 18, 6, 0], [1, 27, 8, 2.1], [12, 16, 5, 4.2]]){
+        const fh = h * (0.8 + 0.2 * Math.sin(t * 13 + ph) + 0.1 * Math.sin(t * 23 + ph * 2)), sw = 3 * Math.sin(t * 7 + ph)
+        for(const [k, col] of [[1, '#ff4a1a'], [0.68, '#ff9a1f'], [0.38, '#fff0a0']]){
+            g.fillStyle = col; g.beginPath(); g.moveTo(x + dx - w * k, y + 8)
+            g.quadraticCurveTo(x + dx - w * k, y + 8 - fh * k * 0.45, x + dx + sw * k, y + 8 - fh * k)
+            g.quadraticCurveTo(x + dx + w * k, y + 8 - fh * k * 0.45, x + dx + w * k, y + 8)
+            g.closePath(); g.fill()
+        }
+    }
+}
 // draws turrets (green normally, pink while stunned, glowing as they charge) and their bolts
 function drawGuards(){
     const g = ctx
     for(const gd of guards){
-        if(!gd.live){ if(gd.dead){ g.fillStyle = '#171a17'; rr(g, gd.x - 18, gd.y + 8, 36, 6, 3); g.fill() } continue }
+        if(!gd.live){ if(gd.dead) drawWreck(gd); continue }
         const st = gd.stun > 0
         const ch = !st && gd.t < CFG.guard.warn ? 1 - gd.t / CFG.guard.warn : 0   // charge-up before each shot
         g.fillStyle = st ? '#2e2030' : '#233326'; rr(g, gd.x - 18, gd.y + 2, 36, 12, 3); g.fill()
@@ -2706,7 +2824,7 @@ function spitOne(h){                                // the oldest swallowed pill
 // spawns a white hole; beyond CFG.whMax the oldest one vanishes; restarts the spit timer
 function addWhiteHole(){
     const sp = whSpot()
-    if(wholes.length >= CFG.whMax){ const o = wholes.shift(); ring(o.x, o.y, 60, 0.4, 'rgb(220,240,255)') }
+    dropOldest(wholes, CFG.whMax, 'rgb(220,240,255)')
     const h = {x: sp.x, y: sp.y, born: gt, until: gt + CFG.whSec, f: 0}
     wholes.push(h)
     ring(h.x, h.y, 110, 0.55, 'rgb(220,240,255)')
@@ -2719,6 +2837,7 @@ function updateWhiteHoles(dt){
     for(let i = wholes.length - 1; i >= 0; i--){
         const h = wholes[i]
         if(gt >= h.until){ ring(h.x, h.y, 80, 0.4, 'rgb(220,240,255)'); wholes.splice(i, 1); continue }
+        if(h.chaos) roam(h, dt)
         h.f = Math.max(0, Math.min(1, (gt - h.born) / 0.6, (h.until - gt) / 0.8))
         if(Math.random() < dt * 55 * h.f){
             const a = rand(0, 6.283), r = CFG.whCore + 2, sp = rand(70, 210)
@@ -2798,6 +2917,7 @@ function countBounce(){
     if(state !== 'playing' || strikes.length || bricksLeft <= 0 || bricksLeft >= CFG.endgameBricks) return
     if(++bounces >= CFG.endgameBounces){
         bounces = 0
+        unlockAch('survivor')
         lightningStrike(CFG.autoStrikeSteel)
         floater(W / 2, 330, 'Lightning!', '#d6e4ff', 34, 1.6, 'Bungee, Impact, sans-serif')
     }
@@ -2953,9 +3073,27 @@ function updateLasers(dt){
 
 /* ----------------------------- game flow ----------------------------- */
 // starts a fresh run at level lvl (score, lives, run stats reset)
+// ---- analytics (Google Analytics events). Events: game_open, game_start, level_start, life_lost, level_end, game_over, unlock_achievement, share, help_open, trophies_open, chaos_toggle, feedback_click
+function trk(name, extra){
+    if(!booted) return
+    bbTrack(name, Object.assign({run_id: runId, difficulty: diff, level, mode: MP ? 'multi' : 'single', paddle: skin().id, layout: wantMobile() ? 'mobile' : 'desktop'}, extra))
+}
+function pillsDetail(){ return Object.keys(lv.pt || {}).map(k => k + ':' + lv.pt[k]).join(',').slice(0, 100) }
+function trackLevelEnd(result){            // result: clear | fail | quit | restart
+    if(!lv || !booted) return
+    trk('level_end', {
+        success: result === 'clear', result, level_name: 'L' + level + ' ' + patternFor(level).name,
+        attempt: attempts[lvKey(level)] || 1, duration_s: Math.round(lv.time || 0), level_score: score - lvStart,
+        stars: result === 'clear' ? starsFor() : 0, lives_lost: lv.lost, balls_lost: lv.ballsLost, lives_left: lives,
+        best_combo: lv.best, bricks: lv.bricks, bricks_left: Math.max(0, bricksLeft), tnt: lv.tnt,
+        pills: lv.pills, pills_detail: pillsDetail(), paddle_hits: lv.hits, lasers: lv.lasers, bolts: lv.bolts
+    })
+}
 function newGame(lvl){
     level = lvl || 1; startLvl = level; score = 0; shownScore = 0; lives = CFG.lives; nextLife = CFG.extraLifeEvery
     run = {bestCombo: 0, bricks: 0, pills: 0}
+    runId = Date.now().toString(36) + Math.random().toString(36).slice(2, 6)
+    trk('game_start', {start_level: level, chaos: chaosOn()})
     startLevel()
 }
 // builds and shows a level: layout, effects reset, bricks, turrets, docked ball, music, intro card
@@ -2980,6 +3118,10 @@ function startLevel(){
     state = 'ready'
     banner = {title: 'Level ' + level, sub: patternFor(level).name, t: 0, dur: 2.4}
     Snd.song(Math.floor((level - 1) / 2))
+    if(booted && !skipLvTrack){
+        attempts[lvKey(level)] = (attempts[lvKey(level)] || 0) + 1
+        trk('level_start', {level_name: 'L' + level + ' ' + patternFor(level).name, pattern: patternFor(level).name, attempt: attempts[lvKey(level)], lives, bricks_total: bricksLeft, chaos: chaosOn()})
+    }
     levelIntro()
 }
 // last breakable brick gone: short victory delay before the clear screen
@@ -2991,16 +3133,47 @@ function startClear(){
 function loseLife(){
     lives--
     lv.lost++
+    trk('life_lost', {lives_left: lives, duration_s: Math.round(lv.time || 0), bricks_left: Math.max(0, bricksLeft), bricks: lv.bricks, level_score: score - lvStart, attempt: attempts[lvKey(level)] || 1})
     idleT = 0; ironCharge = 0; driftT = CFG.driftFirst
     addShake(0.35); buzzPhone(120)
     Snd.play('lose')
     resetEffects()
     if(MP){ mpAfterLoss(); return }
     if(lives <= 0){ gameOver(); return }
+    applyEffects()
+    balls.length = 0
+    state = 'lostball'; banner = null; lostT = 0         // no ball on the paddle until the message is over
+}
+// single-player gap after a lost ball
+let lostT = 0
+function updateLostBall(dt){
+    if(state !== 'lostball' || (lostT += dt) < CFG.lostDelay) return
     spawnDocked()
     applyEffects()
     state = 'ready'
     autoT = 0
+    padFlash = 0.35
+    for(let k = 0; k < 18; k++) spark(padX + padW / 2, padY - 12, rand(0, Math.PI * 2), rand(120, 300), 0.45, '#ffd23f')
+    Snd.play('shield')
+}
+function drawLostBall(){
+    if(state !== 'lostball') return
+    const g = ctx, cx = offX + W * px / 2, cy = offY + H * px / 2
+    const a = clamp((CFG.lostDelay - lostT) / 0.3, 0, 1), spare = lives - 1
+    const fit = (text, size, y, color) => {              // draws centred, shrunk to fit narrow screens
+        g.font = '400 ' + size + 'px Bungee, Impact, sans-serif'
+        const w = g.measureText(text).width, max = W * px * 0.9
+        if(w > max) g.font = '400 ' + Math.floor(size * max / w) + 'px Bungee, Impact, sans-serif'
+        g.fillStyle = color; g.fillText(text, cx, y)
+    }
+    const fs = Math.max(26 * dpr, 64 * px)
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.textAlign = 'center'; g.textBaseline = 'middle'
+    g.globalAlpha = a * (0.35 + 0.35 * clamp(1 - lostT / 0.5, 0, 1))      // red flash that settles into a dim tint
+    g.fillStyle = '#5a0a0a'; g.fillRect(0, 0, canvas.width, canvas.height)
+    g.globalAlpha = a
+    fit('BALL LOST', fs, cy - fs * 0.4, '#ff6b60')
+    fit(spare > 0 ? spare + (spare === 1 ? ' spare ball left' : ' spare balls left') : 'Last ball!', fs * 0.45, cy + fs * 0.6, '#fff')
+    g.restore()
 }
 
 // first launch of a level
@@ -3029,7 +3202,7 @@ function panel(title, sub, html, btns, opts){
     $('pSub').textContent = sub || ''
     $('pSub').style.display = sub ? '' : 'none'
     $('pBody').innerHTML = html || ''
-    document.querySelectorAll('#panelBox .hint, #panelBox .ver').forEach(e => e.remove())
+    document.querySelectorAll('#panelBox .ver').forEach(e => e.remove())
     const bx = $('pBtns'); bx.innerHTML = ''
     bx.className = 'btns' + (opts.stack ? ' stack' : '')
     btns.forEach((b, i) => {
@@ -3121,6 +3294,63 @@ function showPaddlePick(n){
     $('skinPick').querySelectorAll('.skin:not(.lock)').forEach(el => el.addEventListener('click', () => { settings.skin = el.dataset.s; saveSettings(); showPaddlePick(n) }))
 }
 
+// CHAOS MODE switch (same style as the settings toggles): title screen and level select
+function chaosToggle(){
+    const co = chaosOpen()
+    return '<label class="chaosrow' + (co ? '' : ' lock') + '"><span>' + (co ? '🫯 CHAOS MODE' : '🔒 CHAOS MODE · ' + CFG.chaos.need + ' trophies') + '</span><span class="sw"><input type="checkbox" id="chaosBox" aria-label="CHAOS MODE"' + (co ? (settings.chaos ? ' checked' : '') : ' disabled') + '><i></i></span></label>'
+}
+function wireChaos(){ $('chaosBox').addEventListener('change', e => { settings.chaos = e.target.checked; saveSettings(); trk('chaos_toggle', {enabled: e.target.checked}) }) }
+
+const PRIVACY_HTML = `<p><b>Last updated: December 3, 2026</b></p>
+<p>Blast Breaker is a browser game published by Six Figure Logic. This page explains what the game stores and what it shares for analytics. Questions: <a href="mailto:6figurelogic@gmail.com">6figurelogic@gmail.com</a></p>
+<h3>The short version</h3>
+<ul>
+<li>No account, no ads, no personal details requested. Nothing you type (such as the name on a high score) is sent to us or to analytics.</li>
+<li>The game sends anonymous play statistics to Google Analytics so we can see which levels are fun, too hard or too easy. In the EU, UK and Switzerland this only happens if you allow it; elsewhere it is on unless you turn it off.</li>
+<li>You can turn analytics on or off at any time from the Privacy link on the title screen or in Settings.</li>
+</ul>
+<h3>What is stored on your device</h3>
+<p>Your progress, unlocked levels, trophies, high scores, settings, chosen difficulty, any name you type for a high score, and your analytics choice are saved in your browser's local storage. This stays on your device. Clearing your browser data removes it.</p>
+<h3>What analytics collects</h3>
+<ul>
+<li>Gameplay events: game and level starts and ends, level and difficulty, score, time played, lives lost, bricks cleared, power-ups collected, paddle style, trophies unlocked, and use of buttons such as Share, Help and Trophies.</li>
+<li>Technical data Google Analytics gathers automatically: browser and device type, screen size, language, approximate location (country or city level, derived from your IP address), referring site, and a random identifier stored in a cookie or similar technology.</li>
+</ul>
+<p>We do not collect your name, email address, or precise location through analytics, and we do not use the data for advertising or sell it.</p>
+<h3>How we use it</h3>
+<p>Only to understand how the game is played and to improve it: balancing difficulty, fixing frustrating levels, and deciding what to build next.</p>
+<h3>Who processes it</h3>
+<p>Google (Google Analytics) processes analytics data on our behalf, and may do so in countries outside your own. See <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener">how Google uses data</a>. Analytics data is kept for a limited period (no longer than 14 months).</p>
+<h3>Your choices and rights</h3>
+<p>Choose "Turn off" in the Privacy screen and the game stops sending gameplay events and withholds analytics consent from Google. You can also block cookies in your browser or use the <a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener">Google Analytics opt-out add-on</a>. Depending on where you live (for example the EU or UK under GDPR, California, or Israel) you may have rights to access, correct or delete personal data; email us and we will respond. Because analytics data is not linked to your name, we may need your analytics identifier to find it.</p>
+<h3>Children</h3>
+<p>The game is not directed at children under 13, and we do not knowingly collect personal data from them.</p>
+<h3>Changes</h3>
+<p>If this policy changes, the date above is updated, and we will let you know in the game if the changes are significant.</p>`
+const consentGet = () => { try { const c = localStorage.getItem('bb_consent'); return c === 'granted' || c === 'denied' ? c : '' } catch(e){ return '' } }
+function consentSet(v){
+    store('bb_consent', v)
+    try { window.gtag('consent', 'update', {analytics_storage: v}) } catch(e){}
+    const box = $('consentBox'); if(box) box.remove()
+}
+function privStat(){ const c = consentGet(); $('pvStat').innerHTML = 'Analytics: <b>' + (c === 'granted' ? 'allowed' : c === 'denied' ? 'off' : 'not chosen yet') + '</b>' }
+function showPrivacy(){
+    if(state === 'playing' || state === 'ready') pause()
+    $('pvBody').innerHTML = PRIVACY_HTML; $('pvBody').scrollTop = 0
+    privStat()
+    $('privLayer').classList.add('show')
+    setTimeout(() => $('pvX').focus({preventScroll: true}), 0)
+}
+function closePriv(){ $('privLayer').classList.remove('show') }
+$('pvOn').addEventListener('click', () => { consentSet('granted'); privStat() })
+$('pvOff').addEventListener('click', () => { consentSet('denied'); privStat() })
+$('pvX').addEventListener('click', closePriv)
+window.addEventListener('keydown', e => {      // while the policy is open: Esc closes it, and no key reaches the game
+    if(!$('privLayer').classList.contains('show')) return
+    if(e.code === 'Escape'){ e.preventDefault(); closePriv() }
+    e.stopImmediatePropagation()
+}, true)
+
 function showMenu(){ mpEnd()                                   // TITLE SCREEN
     unlockOrientation()
     state = 'menu'; banner = null
@@ -3129,6 +3359,7 @@ function showMenu(){ mpEnd()                                   // TITLE SCREEN
     h += diffSeg() + '<div class="dnote">' + DNOTE[diff] + '</div>'
     h += '<div class="hiline">high score<b>' + fmt(hi) + '</b></div>'
     h += '<div class="meta" id="meta">⭐ <b>' + starTotal() + '</b> &nbsp;·&nbsp; 🏆 <b>' + trophyCount() + '/' + ACH.length + '</b></div>'
+    h += chaosToggle()
     panel('', '', h, [
         {label: cont ? '▶ Continue · Lv ' + nl : '▶ Play', id: 'ctaBtn', cls: 'cta', nolock: true, fn: () => playFrom(nextLevelFor())},
         {label: 'Multi-Player', id: 'mpBtn', cls: 'cta mp', nolock: true, fn: showMpSetup},
@@ -3141,16 +3372,13 @@ function showMenu(){ mpEnd()                                   // TITLE SCREEN
     for(const pair of [[kids[2], kids[3]]]){
         const row = document.createElement('div'); row.className = 'sec'; pair.forEach(k => row.appendChild(k)); bx.appendChild(row)
     }
-    const hint = document.createElement('div'); hint.className = 'hint'
-    if(wantMobile() || lastPointerType === 'touch'){
-        hint.innerHTML = '<kbd>Swipe up</kbd> Launch &nbsp;·&nbsp; <kbd>⏸</kbd> Pause'
-    } else {
-        hint.innerHTML = '<kbd>Esc</kbd> Pause &nbsp;·&nbsp; <kbd>M</kbd> Mute'
-    }
-    $('pBtns').after(hint)
     const ver = document.createElement('div'); ver.className = 'ver'; ver.title = 'Blast Breaker v1.0'
-    ver.innerHTML = '<span>Blast Breaker v1.0</span><span>·</span><span>© 2026 All rights reserved</span><span>·</span><a href="mailto:6figurelogic@gmail.com?subject=Blast%20Breaker%20feedback" target="_blank" rel="noopener">Submit feedback</a>'
-    hint.after(ver)
+    ver.innerHTML = '<span>Blast Breaker v1.0</span><span>·</span><span>© 2026 All rights reserved</span><span>·</span><a href="mailto:6figurelogic@gmail.com?subject=Blast%20Breaker%20feedback" target="_blank" rel="noopener" id="fbLink">Submit feedback</a><span>·</span><a href="#" id="privLink">Privacy</a>'
+    $('pBtns').after(ver)
+    $('fbLink').addEventListener('click', () => trk('feedback_click'))
+    $('privLink').addEventListener('click', e => { e.preventDefault(); showPrivacy() })
+    wireChaos()
+    if(chaosNews()) setTimeout(showChaosPopup, 450)
     $('pBody').querySelectorAll('.seg button').forEach(el => el.addEventListener('click', () => {
         Snd.resume(); diff = el.dataset.d; store('bb_diff', diff); syncHi()
         $('pBody').querySelectorAll('.seg button').forEach(x => x.classList.toggle('on', x === el))     // update in place: the panel and the floating logo are never rebuilt
@@ -3236,6 +3464,8 @@ function mpStart(){
     stats = Object.assign({}, mpBak.stats)               // lifetime counters stay frozen during a match
     MP = {cur: 0, startLvl: mpCfg.lvl, players: mpCfg.players.map(q => ({name: q.name, skin: q.skin, level: mpCfg.lvl, score: 0, lives: CFG.lives, nextLife: CFG.extraLifeEvery, run: {bestCombo: 0, bricks: 0, pills: 0}, maxBalls: 1, maxDmg: 0, board: null, out: false}))}
     startLvl = mpCfg.lvl
+    runId = Date.now().toString(36) + Math.random().toString(36).slice(2, 6)
+    trk('game_start', {start_level: mpCfg.lvl, level: mpCfg.lvl, players: mpCfg.n})
     mpLoad(0)
 }
 function mpSave(){                                      // parks the current player's run + board
@@ -3253,7 +3483,7 @@ function mpLoad(i){                                     // brings player i on: o
         for(const f of [pills, lasers, floaters, flashes, fuses, strikes, beams]) f.length = 0
         grid = b.grid; bricks = b.bricks; bricksLeft = b.bricksLeft; rowsN = b.rowsN; worms = b.worms; wormGrid = b.wormGrid
         guards = b.guards; eatenPills = b.eatenPills; lv = b.lv; lvStart = b.lvStart; whSpitT = b.whSpitT; bounces = b.bounces
-        resetEffects(); gBooms.length = 0
+        resetEffects()
         idleT = 0; driftT = CFG.driftFirst; ironCharge = 0; neonHits = 0
         padW = padBase(); padX = (W - padW) / 2
         drawBackground(); drawAllBricks()
@@ -3305,6 +3535,7 @@ function mpLevelClear(){
     addScore(bonus)
     state = 'levelclear'
     Snd.play('clear')
+    trackLevelEnd('clear')
     const lvScore = score - lvStart, t = Math.round(lv.time), ts = Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0')
     const html = '<div class="hero"><small>Level score</small><b>' + fmt(lvScore) + '</b></div>' +
         '<div class="stats">' + statTile('Time', ts, '', 0) + statTile('Best combo', lv.best, '', 1) + statTile('Bricks', lv.bricks, '', 2) + statTile('Bonus', '+' + fmt(bonus), 'gold', 3) + '</div>' +
@@ -3361,7 +3592,7 @@ function showLevelSelect(keepPage){
     state = 'menu'
     lvPage = clamp(lvPage, 0, maxPage())
     const nl = nextLevelFor(), first = lvPage * CFG.menuLevels + 1, last = first + CFG.menuLevels - 1
-    let h = '<div class="gridtop">' + diffSeg() + '<div class="bestline">HIGH SCORE <b>' + fmt(hi) + '</b></div></div>'
+    let h = '<div class="gridtop"><div class="diffcol">' + diffSeg() + chaosToggle() + '</div><div class="bestline">HIGH SCORE <b>' + fmt(hi) + '</b></div></div>'
     h += '<div class="pager" id="lvPager"><button class="alt arr" id="pgL" aria-label="Previous levels"' + (lvPage <= 0 ? ' disabled' : '') + '>◀</button>'
     h += '<div class="range">Levels ' + first + '–' + last + '<small>' + (lvPage < maxPage() ? 'Page ' + (lvPage + 1) : 'Beat level ' + last + ' to unlock ' + (last + 1) + '–' + (last + CFG.menuLevels)) + '</small>'
     h += '<div class="dots">'
@@ -3378,6 +3609,7 @@ function showLevelSelect(keepPage){
     panel('Select level', '', h, [{label: '← Back', alt: true, nolock: true, fn: showMenu}], {cls: 'wide lvsel'})
     const body = $('pBody')
     wireDiff(body, () => showLevelSelect(true))
+    wireChaos()
     $('pgL').addEventListener('click', () => lvGo(-1)); $('pgR').addEventListener('click', () => lvGo(1))
     body.querySelectorAll('.lvbtn:not(.locked)').forEach(el => el.addEventListener('click', () => playFrom(+el.dataset.l)))
     const nx = body.querySelector('.lvbtn.next'); if(nx) setTimeout(() => nx.focus({preventScroll: true}), 0)
@@ -3402,7 +3634,8 @@ function showSettings(back){
     h += '</div>'
     panel('Settings', '', h, [
         {label: '← Back', cls: 'cta', nolock: true, fn: () => back ? back() : showMenu()},
-        {label: '↺ Reset intro cards', alt: true, keep: true, fn: el => { tipsSeen = {}; store('bb_tips', '{}'); el.textContent = '✓ Cards reset'; setTimeout(() => { el.textContent = '↺ Reset intro cards' }, 1600) }}
+        {label: '↺ Reset intro cards', alt: true, keep: true, fn: el => { tipsSeen = {}; store('bb_tips', '{}'); el.textContent = '✓ Cards reset'; setTimeout(() => { el.textContent = '↺ Reset intro cards' }, 1600) }},
+        {label: '🔒 Privacy & analytics', alt: true, keep: true, fn: () => showPrivacy()}
     ], {stack: true, cls: 'compact trop'})
     $('sMus').addEventListener('input', e => { settings.music = e.target.value / 100; saveSettings(); Snd.resume(); Snd.setMusic() })
     $('sSfx').addEventListener('input', e => { settings.sfx = e.target.value / 100; saveSettings(); Snd.resume(); Snd.setSfx() })
@@ -3415,6 +3648,7 @@ function showSettings(back){
 
 // trophy list by category, plus paddle-style unlock progress
 function showTrophies(){
+    trk('trophies_open', {trophies: trophyCount()})
     const n = trophyCount()
     let h = '<div class="trophy-top"><b>' + n + ' / ' + ACH.length + '</b><div class="bar"><i style="width:' + Math.round(100 * n / ACH.length) + '%"></i></div></div><div class="tgrid">'
     let lastCat = ''
@@ -3438,6 +3672,7 @@ function showTrophies(){
 
 // tabbed how-to-play screen. Level notes read CFG.unlock so they stay correct; data-desk / data-mob rows are filtered per device
 function showHelp(){
+    trk('help_open', {from_state: state})
     state = 'menu'
     const TABS = [
         ['Basics', '🎮', `<ul class="ico">
@@ -3453,8 +3688,8 @@ function showHelp(){
         ['Bricks', '🧱', `<ul class="ico">
             <li>🟨🟩🟪⬛ <b>Normal:</b> 1 to 4 hp. Cracks indicate damage.</li>
             <li>⚙️ <b>Steel</b> <span class="dim">(level ${CFG.unlock.steel}+)</span>: can only be broken by ⚡ or a full laser at max power (see Lasers tab).</li>
-            <li>🟥 <b>Red Brick:</b> drops a <span class="hot">dangerous</span> pill.</li>
-            <li>🟦 <b>Blue Brick:</b> drops a <span class="hot">helpful</span> pill.</li>
+            <li>🟥 <b>Red Brick (−):</b> drops a <span class="hot">dangerous</span> pill.</li>
+            <li>🟦 <b>Blue Brick (+):</b> drops a <span class="hot">helpful</span> pill.</li>
             <li>🧨 <b>TNT:</b> blows up the bricks around it (except steel).</li>
             <li>🔫 <b>Gun</b> <span class="dim">(level ${CFG.unlock.laser}+)</span>: drops lasers. &nbsp; 🛡️ <b>Shield:</b> drops a safety net.</li>
             <li>🌀 <b>Wormhole</b> <span class="dim">(level ${CFG.unlock.worm}+)</span>: teleports the ball to another wormhole.</li></ul>`],
@@ -3547,9 +3782,9 @@ function showPause(){
         {label: muteLabel(), id: 'muteBtn', cls: 'mute', title: 'Sound on/off (M)', alt: true, keep: true, fn: el => { Snd.toggle(); el.textContent = muteLabel() }},
         {label: MP ? '⏹ End game' : '↻ Restart', alt: true, nolock: !!MP, keep: !MP, fn: () => {
             if(MP){ mpQuit(); return }
-            confirmReset('Restart?', 'Your current score of <b>' + fmt(score) + '</b> will be reset and the run starts again at level ' + startLvl + '.', 'Yes, restart', () => { hidePanel(); lockPointer(); newGame(startLvl) })
+            confirmReset('Restart?', 'Your current score of <b>' + fmt(score) + '</b> will be reset and the run starts again at level ' + startLvl + '.', 'Yes, restart', () => { trackLevelEnd('restart'); hidePanel(); lockPointer(); newGame(startLvl) })
         }},
-        {label: '☰ Menu', alt: true, keep: true, fn: () => confirmReset('Quit to menu?', MP ? 'This ends the multi-player game. <b>All current scores</b> will be reset.' : 'Your current score of <b>' + fmt(score) + '</b> will be reset.', 'Yes, quit', () => { hidePanel(); showMenu() })},
+        {label: '☰ Menu', alt: true, keep: true, fn: () => confirmReset('Quit to menu?', MP ? 'This ends the multi-player game. <b>All current scores</b> will be reset.' : 'Your current score of <b>' + fmt(score) + '</b> will be reset.', 'Yes, quit', () => { trackLevelEnd('quit'); hidePanel(); showMenu() })},
         {label: '⚙️', id: 'setBtn', cls: 'mute gear', title: 'Settings', alt: true, keep: true, fn: () => showSettings(showPause)}
     ])
     const bx = $('pBtns'), kids = [...bx.children]       // [resume, mute, restart, menu, settings gear] -> resume on top, restart + menu below; mute and gear sit in the corner
@@ -3605,6 +3840,7 @@ function showLevelClear(){
     const st0 = starsFor(), prevSt = starsOf(level)
     if(st0 > prevSt){ lvStars[lvKey(level)] = st0; store('bb_lvstars', JSON.stringify(lvStars)) }
     levelAch()
+    trackLevelEnd('clear')
     Snd.play('clear')
     const t = Math.round(lv.time), ts = Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0')
     let saved = false
@@ -3637,6 +3873,8 @@ function gameOver(){
     unlockOrientation()
     state = 'gameover'
     stats.games++; saveStats()
+    trackLevelEnd('fail')
+    trk('game_over', {final_score: score, level_reached: level, start_level: startLvl, best_combo: run.bestCombo, total_bricks: run.bricks, total_pills: run.pills || 0, new_high_score: score > hi})
     const newBest = score > hi
     let saved = false
     const done = () => { if(newBest && !saved){ saved = true; setTotalBest(score) } }
@@ -3693,6 +3931,7 @@ function update(dt){
     }
     if(banner){ banner.t += dt; if(banner.t >= banner.dur) banner = null }
     updateMpFade(dt)
+    updateLostBall(dt)
 
     updateBeams(dt)
 
@@ -3707,9 +3946,10 @@ function update(dt){
 
     gt += dt
     if(state === 'playing') lv.time += dt
+    updateChaos()
     if(state === 'playing' && balls.some(b => !b.stuck) && (idleT += dt) >= CFG.idleBhSec && level >= CFG.unlock.blackHole){ idleT = 0; driftBlackHole() }   // stalled? after CFG.idleBhSec without a brick or paddle hit (from the black-hole level on) a black hole drifts in to shake the ball loose
     if(patternFor(level).drift && !ov.classList.contains('show')){   // endless drifter: first one CFG.driftFirst after launch-ready (frozen behind intro cards), then 1.5s after the last one leaves
-        if(bholes.some(h => h.vx)) driftT = CFG.driftRespawn
+        if(bholes.some(h => h.vx && !h.chaos)) driftT = CFG.driftRespawn
         else if((driftT -= dt) <= 0) driftBlackHole(true)
     }
     if(charging){
@@ -3976,6 +4216,7 @@ function drawBalls(){
     // impact look follows each ball's live power (so black-hole speed and trample drain show up too): heavier = brighter
     for(const b of balls){ b.hk = clamp(Math.log2(Math.max(ballPower(b), 0.125)) / 3, -1, 1); b.hv = Math.max(0, b.hk) }
     const matteBall = !fire && [-3, -2, -1, 1].includes(netOf('mass'))      // dull materials: no golden glow or trail
+    const greyTrail = matteBall && netOf('mass') !== 1                        // stone keeps the paddle's trail colour
     // trails
     if(balls.length <= 10){
         g.globalCompositeOperation = 'lighter'
@@ -3986,8 +4227,8 @@ function drawBalls(){
             const hv = b.hv
             for(let i = 2; i < t.length; i += 2){
                 const k = i / t.length
-                g.globalAlpha = k * (matteBall ? 0.22 : 0.5)
-                g.strokeStyle = fire ? '#ff7a18' : matteBall ? '#c3c9d3' : (hv > 0.5 ? skin().hot : skin().trail)
+                g.globalAlpha = k * (greyTrail ? 0.22 : 0.5)
+                g.strokeStyle = fire ? '#ff7a18' : greyTrail ? '#c3c9d3' : (hv > 0.5 ? skin().hot : skin().trail)
                 g.lineWidth = b.r * 1.6 * k * (1 + 0.6 * hv)
                 g.beginPath(); g.moveTo(t[i - 2], t[i - 1]); g.lineTo(t[i], t[i + 1]); g.stroke()
             }
@@ -4232,8 +4473,8 @@ function chipList(){
     if(shieldActive()) add('shield', Math.ceil(shieldUntil - gt) + 's', shieldUntil - gt, shieldSecs())     // bar is full at the shield's own length
     if(stickyUses > 0) add('sticky', '×' + stickyUses)
     if(laserShots > 0) add('laser', '×' + laserShots)
-    if(bholes.length){ const left = Math.max(...bholes.map(h => h.until - gt)); add('blackhole', '×' + bholes.length + ' ' + Math.ceil(left) + 's', left) }
-    if(wholes.length){ const left = Math.max(...wholes.map(h => h.until - gt)); add('whitehole', '×' + wholes.length + ' ' + Math.ceil(left) + 's', left) }
+    { const own = bholes.filter(h => !h.chaos); if(own.length){ const left = Math.max(...own.map(h => h.until - gt)); add('blackhole', '×' + own.length + ' ' + Math.ceil(left) + 's', left) } }
+    { const own = wholes.filter(h => !h.chaos); if(own.length){ const left = Math.max(...own.map(h => h.until - gt)); add('whitehole', '×' + own.length + ' ' + Math.ceil(left) + 's', left) } }
     if(balls.length > 1) add('multi', balls.length + ' balls')
     return out
 }
@@ -4676,6 +4917,7 @@ function render(){
         g.restore()
     }
     drawMpFade()                                  // multi-player hand-over: covers playfield and HUD
+    drawLostBall()
 }
 
 /* ------------------------------- input ------------------------------- */
@@ -4974,7 +5216,7 @@ function refreshBackdrop(){                        // rotated while on the menu:
 function relayoutRestart(){                        // rotated mid-level: the grid has to change, so the level restarts (its score is not kept)
     layoutDirty = false; score = lvStart; shownScore = score
     if(MP) MP.players.forEach((q, i) => { if(i !== MP.cur) q.board = null })
-    startLevel()
+    skipLvTrack = true; startLevel(); skipLvTrack = false
 }
 function relayoutSoon(){
     clearTimeout(layoutTimer)
@@ -5024,6 +5266,7 @@ resize()
 newGame()
 showMenu()
 booted = true
+trk('game_open', {returning: starTotal() > 0, trophies: trophyCount(), stars: starTotal(), top_level: unl()})
 requestAnimationFrame(loop)
 
 if(window.__TEST__) window.__TEST__.api = {
