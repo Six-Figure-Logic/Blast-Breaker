@@ -1402,7 +1402,7 @@ function comboHit(c){
 
 /* ------------------------------ share ------------------------------ */
 function shareText(kind){
-    const url = /^https?:/.test(location.href) ? '\n' + location.href.split('#')[0] : ''
+    const url = '\nhttps://six-figure-logic.github.io/Blast-Breaker/'
     if(kind === 'clear'){
         const st = starsFor()
         return '💥 BLAST BREAKER · Level ' + level + ' ' + patternFor(level).name + ' (' + DIFFS[diff].name + ')\n' + '⭐'.repeat(st) + '☆'.repeat(3 - st) + ' · ' + fmt(score - lvStart) + ' pts · best combo ×' + lv.best + '\nCan you beat it?' + url
