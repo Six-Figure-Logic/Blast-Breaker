@@ -1147,7 +1147,6 @@ try {
 const saveStats = () => { if(!MP) store('bb_stats', JSON.stringify(stats)) }
 const starsOf = n => lvStars[lvKey(n)] || 0
 const starTotal = () => { let t = 0; for(const k in lvStars) if(k.startsWith(diff + ':')) t += lvStars[k]; return t }
-const threeStarCount = () => Object.keys(lvStars).filter(k => lvStars[k] >= 3).length
 const buzzPhone = ms => { try { if(lastPointerType === 'touch' && navigator.vibrate) navigator.vibrate(ms) } catch(e){} }
 
 const ACH = [
@@ -1170,7 +1169,7 @@ const ACH = [
     {id: 'hard10',      icon: '🥵', name: 'Hard Boiled',      desc: 'Clear level 10 on Hard'},
     {id: 'weakling',    icon: '🪶', name: 'Space Dust',       desc: 'Destroy 5 bricks with an XXS foam ball (all time)', prog: () => [stats.dust, 5]},
     {id: 'wreckball',   icon: '🏗️', name: 'Wrecking Ball',    desc: 'Destroy 20 bricks with an XXL osmium ball (all time)', prog: () => [stats.osmium, 20]},
-    {id: 'stars',       icon: '⭐', name: 'Perfectionist',    desc: 'Earn 3 stars on 10 levels', prog: () => [threeStarCount(), 10]},
+    {id: 'rally',       icon: '🏓', name: 'Long Rally',       desc: 'Hit the paddle 100 times in a row without losing a ball'},
     {id: 'millionaire', icon: '💰', name: 'Millionaire',    desc: 'Score 1,000,000 in a single run'},
     {id: 'sixfig',      icon: '💯', name: 'Six-Figure Club',  desc: 'Score 100,000 in a single run'},
     {id: 'wrecker',     icon: '🧱', name: 'Wrecking Crew',    desc: 'Break 10,000 bricks (all time)', prog: () => [stats.bricks, 10000]},
@@ -1200,7 +1199,7 @@ tier('lvtnt', 50, '💣', 'Demolition Man', 'Detonate 50 TNT bricks in one level
 for(const n of [10, 20, 50, 100]) tier('maxDmg', n, '💥', 'Damage ×' + n, 'Hit for ×' + n + ' damage')
 /* trophy categories: display order (ids in order within each group) */
 const TCATS = [
-    ['Progress', ['first_clear', 'levels_10', 'levels_50', 'levels_100', 'lvl20', 'survivor', 'hard10', 'castle', 'flawless', 'stars', 'sixfig', 'millionaire']],
+    ['Progress', ['first_clear', 'levels_10', 'levels_50', 'levels_100', 'lvl20', 'survivor', 'hard10', 'castle', 'flawless', 'rally', 'sixfig', 'millionaire']],
     ['Combos', ['combo20', 'combo50', 'combo100', 'combo_200']],
     ['Balls in play', ['balls_5', 'pinball', 'balls_20', 'balls_36']],
     ['Bricks', ['bricks_100', 'bricks_1000', 'wrecker', 'bricks_100000']],
@@ -1427,7 +1426,7 @@ let balls = [], pills = [], lasers = [], parts = [], floaters = [], flashes = []
 let effects = {paddle: {net: 0, until: 0}, size: {net: 0, until: 0}, speed: {net: 0, until: 0}, mass: {net: 0, until: 0}}   // timed pill stacks: net = stack height, until = game-clock time the timer ends
 let stickyUses = 0, fireUntil = 0, tntUntil = 0, scoreUntil = 0, shieldUntil = 0, shieldCharges = 0, shieldHp = 1, shieldFlash = 0, laserShots = 0   // single-effect timers (game clock) and counters: sticky uses left, fireball, demolition, double points, safety net, laser ammo
 let banner = null
-let skyFlash = 0, bounces = 0, idleT = 0, driftT = 0, ironCharge = 0, neonHits = 0   // bounces = paddle bounces this level; idleT = idle-hole timer; driftT = next drifter timer; ironCharge = consecutive steel hits
+let rally = 0, scoreN = 0, burnNext = 0, skyFlash = 0, bounces = 0, idleT = 0, driftT = 0, ironCharge = 0, neonHits = 0   // bounces = paddle bounces this level; idleT = idle-hole timer; driftT = next drifter timer; ironCharge = consecutive steel hits
 let charging = false, chargeT = 0, beams = []     // super laser: hold to charge (1 power/sec, max 10), release to fire
 const keys = {l: false, r: false}   // keyboard arrows held
 
@@ -1496,23 +1495,19 @@ function hudPower(){
 function scoreMods(){   // list of [label, amount] score modifiers: risky pills add, helpful pills subtract
     const m = []
     const ns = netOf('size'), np = netOf('paddle'), nv = netOf('speed')
-    if(ns < 0) m.push(['Small ball', 0.25 * -ns]); else if(ns > 0) m.push(['Big ball', -0.12 * ns])
-    if(np < 0) m.push(['Narrow paddle', 0.25 * -np]); else if(np > 0) m.push(['Wide paddle', -0.12 * np])
-    if(nv > 0) m.push(['Fast ball', 0.10 * nv]); else if(nv < 0) m.push(['Slow ball', -0.15 * -nv])
+    if(ns < 0) m.push(['Small ball', 0.30 * -ns]); else if(ns > 0) m.push(['Big ball', -0.20 * ns])
+    if(np < 0) m.push(['Narrow paddle', 0.50 * -np]); else if(np > 0) m.push(['Wide paddle', -0.20 * np])
+    if(nv > 0) m.push(['Fast ball', 0.50 * nv]); else if(nv < 0) m.push(['Slow ball', -0.20 * -nv])
     const nm = netOf('mass')
-    if(nm < 0) m.push(['Light ball', 0.20 * -nm]); else if(nm > 0) m.push(['Dense ball', -0.12 * nm])
+    if(nm < 0) m.push(['Light ball', 0.40 * -nm]); else if(nm > 0) m.push(['Dense ball', -0.20 * nm])
     if(fireActive()) m.push(['Fireball', -0.40])
-    if(tntActive()) m.push(['Demolition Squad', -0.15])
-    if(stickyUses > 0) m.push(['Sticky paddle', -0.10])
-    if(laserShots > 0) m.push(['Lasers', -0.10])
-    if(shieldActive()) m.push(['Safety net', -0.20])
-    if(bholes.length) m.push(['Black hole', 0.15 * bholes.length])
+    if(tntActive()) m.push(['Demolition Squad', -0.20])
     return m
 }
 function scoreMult(){
     let m = 1
-    for(const x of scoreMods()) m += x[1] * 2   // each modifier counts double; total clamped to x0.25..x6
-    return clamp(m, 0.25, 6) * (scoreXActive() ? 2 : 1)   // Double points: a true x2, applied after all other modifiers and the clamp
+    for(const x of scoreMods()) m += x[1]   // modifier values are the actual multiplier steps; total clamped to x0.5..x6
+    return clamp(m, 0.5, 6) * (scoreXActive() ? Math.pow(2, scoreN) : 1)   // min x0.5; Double points stack x2 / x4 / x8 (3 pills), applied after the clamp
 }
 const comboMult = c => 1 + Math.min(c, CFG.comboCap) * CFG.comboStep   // combo bonus: +20% per hit, capped at CFG.comboCap hits
 
@@ -2307,6 +2302,7 @@ function paddleBounce(b){
     b.spdK = 1; b.tramT = 0; b.drain = 0; b.drainT = 0
     padFlash = 0.14
     lv.hits++
+    if(++rally >= 100) unlockAch('rally')
     idleT = 0; ironCharge = 0
     for(let i = 0; i < 3; i++) spark(b.x, padY, -Math.PI / 2 + rand(-1.2, 1.2), rand(80, 220), 0.25, '#bcd4ff')
     if(stickyUses > 0){                      // catching is free; the magnet is only spent when the balls are released
@@ -2446,7 +2442,7 @@ function stepBall(b, dt){
                 for(let k = 0; k < 5; k++) spark(b.x, sy, -Math.PI / 2 + rand(-1.3, 1.3), rand(100, 240), 0.3, '#8ff3ff')
             }
         }
-        if(b.y - b.r > H){ b.dead = true; lv.ballsLost++; return }
+        if(b.y - b.r > H){ b.dead = true; lv.ballsLost++; rally = 0; return }
     }
 }
 
@@ -2555,7 +2551,7 @@ function collect(p){
         case 'multi': multiBall(); break
         case 'extra': lives++; Snd.play('life'); break
         case 'shield': shieldUntil = gt + shieldSecs(); shieldCharges = CFG.shieldCharges; shieldHp = wireHpMax(); break
-        case 'score': scoreUntil = addTime(scoreUntil); break
+        case 'score': scoreN = scoreXActive() ? Math.min(3, scoreN + 1) : 1; scoreUntil = addTime(scoreUntil); break
         case 'bolt': lightningStrike(true); break
         case 'bhole': addBlackHole(); break
         case 'whole': addWhiteHole(); break
@@ -2927,7 +2923,7 @@ function countBounce(){
 // clears every timed effect and hazard (new level / lost life)
 function resetEffects(){
     effects = {paddle: {net: 0, until: 0}, size: {net: 0, until: 0}, speed: {net: 0, until: 0}, mass: {net: 0, until: 0}}
-    stickyUses = 0; fireUntil = 0; tntUntil = 0; scoreUntil = 0; shieldUntil = 0; shieldCharges = 0; shieldHp = 1; shieldFlash = 0; laserShots = 0; bholes = []; wholes = []
+    burnNext = 0; stickyUses = 0; fireUntil = 0; tntUntil = 0; scoreUntil = 0; scoreN = 0; shieldUntil = 0; shieldCharges = 0; shieldHp = 1; shieldFlash = 0; laserShots = 0; bholes = []; wholes = []
     charging = false; chargeT = 0
     padFreeze = 0; gZaps = []
     autoT = null
@@ -2957,7 +2953,7 @@ function expireEffects(){
     }
     if(fireUntil && gt >= fireUntil){ fireUntil = 0 }
     if(tntUntil && gt >= tntUntil){ tntUntil = 0 }
-    if(scoreUntil && gt >= scoreUntil){ scoreUntil = 0 }
+    if(scoreUntil && gt >= scoreUntil){ scoreUntil = 0; scoreN = 0 }
     if(changed) applyEffects(speedChanged)
 }
 
@@ -3101,11 +3097,11 @@ function startLevel(){
     applyLayout()
     keepAwake()
     resetEffects()
-    lv = {bricks: 0, tnt: 0, best: 0, time: 0, pills: 0, hits: 0, lost: 0, ballsLost: 0, maxBalls: 1, lasers: 0, bolts: 0}
+    lv = {bricks: 0, tnt: 0, best: 0, time: 0, pills: 0, hits: 0, lost: 0, ballsLost: 0, maxBalls: 1, lasers: 0, bolts: 0, maxDmg: 0}
     lvStart = score
     pendingAch = []; closePop()
     eatenPills = []; whSpitT = 0
-    bounces = 0; idleT = 0; driftT = CFG.driftFirst; ironCharge = 0; neonHits = 0
+    bounces = 0; rally = 0; idleT = 0; driftT = CFG.driftFirst; ironCharge = 0; neonHits = 0
     padW = padBase(); padX = (W - padW) / 2
     buildLevel()
     lv.steelTotal = bricks.filter(b => b.steel).length
@@ -3530,7 +3526,7 @@ function drawMpFade(){
 function mpConfirm(){ if(state !== 'mpready' || mpFade) return; state = 'ready'; Snd.play('good') }
 function mpQuit(){ mpSave(); mpGameOver() }
 function mpLevelClear(){
-    const perfect = lv.steelTotal > 0 && lv.steelCleared === lv.steelTotal ? lv.steelTotal * 200 : 0
+    const perfect = lv.steelTotal > 0 && lv.steelCleared === lv.steelTotal ? lv.steelTotal * 500 : 0
     const bonus = CFG.levelBonusPerLevel * level + CFG.levelBonusPerLife * lives + perfect
     addScore(bonus)
     state = 'levelclear'
@@ -3601,7 +3597,7 @@ function showLevelSelect(keepPage){
     for(let i = first; i <= last; i++){
         const open = i <= unl(), rec = lvScores[diff + ':' + i], done = open && i < unl()
         h += '<button class="lvbtn' + (open ? '' : ' locked') + (done ? ' done' : '') + (open && i === nl ? ' next' : '') + '" data-l="' + i + '"' + (open ? '' : ' disabled') + '>'
-        if(open) h += '<span class="num">' + i + '</span><span class="ln">' + patternFor(i).name + '</span><span class="sc"><b>' + (rec ? fmt(rec.score) : '—') + '</b>' + (rec && rec.name ? '<i class="dot">•</i><em>' + esc(rec.name) + '</em>' : '') + '</span>' + stk(i) + (patternFor(i).guards ? '<span class="tur" title="Turrets">🟢</span>' : '')
+        if(open) h += '<span class="num">' + i + '</span><span class="ln">' + patternFor(i).name + '</span><span class="sc"><b>' + (rec ? fmt(rec.score) : '—') + '</b>' + (rec && rec.name ? '<i class="dot">•</i><em>' + esc(rec.name) + '</em>' : '') + '</span>' + stk(i) + (patternFor(i).guards ? '<span class="tur" title="Turrets">👽</span>' : '')
         else h += '<span class="num">🔒</span><span class="ln">Locked</span><span class="sc">&nbsp;</span>'
         h += '</button>'
     }
@@ -3782,7 +3778,7 @@ function showPause(){
         {label: muteLabel(), id: 'muteBtn', cls: 'mute', title: 'Sound on/off (M)', alt: true, keep: true, fn: el => { Snd.toggle(); el.textContent = muteLabel() }},
         {label: MP ? '⏹ End game' : '↻ Restart', alt: true, nolock: !!MP, keep: !MP, fn: () => {
             if(MP){ mpQuit(); return }
-            confirmReset('Restart?', 'Your current score of <b>' + fmt(score) + '</b> will be reset and the run starts again at level ' + startLvl + '.', 'Yes, restart', () => { trackLevelEnd('restart'); hidePanel(); lockPointer(); newGame(startLvl) })
+            confirmReset('Restart?', 'Your current score of <b>' + fmt(score) + '</b> will be reset and the run restarts at level ' + level + '.', 'Yes, restart', () => { const lvl = level; trackLevelEnd('restart'); hidePanel(); lockPointer(); newGame(lvl) })
         }},
         {label: '☰ Menu', alt: true, keep: true, fn: () => confirmReset('Quit to menu?', MP ? 'This ends the multi-player game. <b>All current scores</b> will be reset.' : 'Your current score of <b>' + fmt(score) + '</b> will be reset.', 'Yes, quit', () => { trackLevelEnd('quit'); hidePanel(); showMenu() })},
         {label: '⚙️', id: 'setBtn', cls: 'mute gear', title: 'Settings', alt: true, keep: true, fn: () => showSettings(showPause)}
@@ -3821,7 +3817,6 @@ function levelAch(){                                  // trophies decided at the
     if(nm === 'Castle') unlockAch('castle')
     if(level === 20 && lv.ballsLost === 0) unlockAch('lvl20')
     if(level === 10 && diff === 'hard') unlockAch('hard10')
-    if(threeStarCount() >= 10) unlockAch('stars')
 }
 function starsFor(){                                   // 1-3 stars from lives lost this level
     return lv.lost === 0 ? 3 : lv.lost === 1 ? 2 : 1
@@ -3830,7 +3825,7 @@ function starsFor(){                                   // 1-3 stars from lives l
 function showLevelClear(){
     if(MP){ mpLevelClear(); return }
     const perfectClearBonus = lv.steelTotal > 0 && lv.steelCleared === lv.steelTotal
-    ? lv.steelTotal * 200 : 0
+    ? lv.steelTotal * 500 : 0
     const bonus = CFG.levelBonusPerLevel * level + CFG.levelBonusPerLife * lives + perfectClearBonus
     addScore(bonus)
     const lvScore = score - lvStart, newBest = lvScore > lvBest(level)
@@ -3853,11 +3848,10 @@ function showLevelClear(){
         '<div class="hero"><small>' + (newBest ? '★ New level best ★' : 'Level score') + '</small><b>' + fmt(lvScore) + '</b></div>' +
         '<div class="stats">' + statTile('Time', ts, '', 0) + statTile('Best combo', lv.best, '', 1) + statTile('Bricks', lv.bricks, '', 2) + statTile('Bonus', '+' + fmt(bonus), 'gold', 3) + '</div>' +
         '<details class="more"><summary>Full breakdown</summary><dl>' +
-        '<dt>TNT detonated</dt><dd>' + lv.tnt + '</dd>' +
+        '<dt>Time</dt><dd>' + ts + '</dd><dt>Max damage</dt><dd>×' + (v => v >= 10 ? v.toFixed(0) : v.toFixed(2).replace(/\.?0+$/, ''))(Math.max(1, lv.maxDmg || 0)) + '</dd>' +
+        '<dt>Bricks cleared</dt><dd>' + lv.bricks + '</dd><dt>Max balls</dt><dd>' + lv.maxBalls + '</dd>' +
         (perfectClearBonus ? '<dt>🏆 Perfect Clear (' + lv.steelTotal + ' steel)</dt><dd>+' + fmt(perfectClearBonus) + '</dd>' : '') +
-        '<dt>Pills collected</dt><dd>' + lv.pills + '</dd><dt>Paddle hits</dt><dd>' + lv.hits + '</dd>' +
-        '<dt>Most balls at once</dt><dd>' + lv.maxBalls + '</dd><dt>Laser shots used</dt><dd>' + lv.lasers + '</dd><dt>Lightning strikes</dt><dd>' + lv.bolts + '</dd><dt>Lives lost</dt><dd>' + lv.lost + '</dd>' +
-        '<dt>Total score</dt><dd class="big">' + fmt(score) + '</dd></dl></details>' + (newBest ? nameField() : '')
+        '</dl></details>' + (newBest ? nameField() : '')
     panel('Level ' + level + ' clear!', newBest ? '' : 'Nice demolition.', html, [
         ...(newBest ? [submitBtn(done)] : []),
         {label: 'Next level ▶', cls: 'cta', hide: newBest, fn: () => { done(); level++; startLevel() }},
@@ -3964,10 +3958,23 @@ function update(dt){
         }
     }
     expireEffects()
+    {   // burning: a wood ball on fire shrinks one size step every 4s, a foam ball on fire grows one (like catching a small / big pill: stacks and adds 12s)
+        const mn = netOf('mass')
+        if(fireActive() && (mn === -1 || mn === -3)){
+            if(!burnNext) burnNext = gt + 4
+            else if(gt >= burnNext){
+                burnNext = gt + 4
+                const e = effects.size, cur = gt < e.until + CFG.fadeSec ? e.net : 0
+                e.net = clamp(cur + (mn === -1 ? -1 : 1), -CFG.maxStack, CFG.maxStack)
+                e.until = e.net === 0 ? 0 : addTime(e.until)
+                applyEffects()
+            }
+        } else burnNext = 0
+    }
     updateBlackHoles(dt)
     updateWhiteHoles(dt)
     updateGuards(dt)
-    if(state === 'playing'){ const dp = hudPower().p; if(MP){ const q = MP.players[MP.cur]; if(dp > q.maxDmg) q.maxDmg = dp } if(dp >= stats.maxDmg + 1){ stats.maxDmg = Math.floor(dp); statAch('maxDmg', stats.maxDmg); saveStats() } }
+    if(state === 'playing'){ const dp = hudPower().p; if(dp > (lv.maxDmg || 0)) lv.maxDmg = dp; if(MP){ const q = MP.players[MP.cur]; if(dp > q.maxDmg) q.maxDmg = dp } if(dp >= stats.maxDmg + 1){ stats.maxDmg = Math.floor(dp); statAch('maxDmg', stats.maxDmg); saveStats() } }
     for(const g in effects){ const e = effects[g]; if(e.until && gt >= e.until){ applyEffects(); break } }   // fade second: re-apply size / speed / paddle every frame
 
     // keyboard paddle
@@ -4469,7 +4476,7 @@ function chipList(){
     }
     if(fireActive()) add('fire', Math.ceil(fireUntil - gt) + 's', fireUntil - gt)
     if(tntActive()) add('tntTouch', Math.ceil(tntUntil - gt) + 's', tntUntil - gt)
-    if(scoreXActive()) add('doublePts', Math.ceil(scoreUntil - gt) + 's', scoreUntil - gt)
+    if(scoreXActive()) add('doublePts', (scoreN > 1 ? Math.pow(2, scoreN) + 'x ' : '') + Math.ceil(scoreUntil - gt) + 's', scoreUntil - gt)
     if(shieldActive()) add('shield', Math.ceil(shieldUntil - gt) + 's', shieldUntil - gt, shieldSecs())     // bar is full at the shield's own length
     if(stickyUses > 0) add('sticky', '×' + stickyUses)
     if(laserShots > 0) add('laser', '×' + laserShots)
@@ -4626,8 +4633,13 @@ function drawHUDMobile(){
     g.fillStyle = '#fff'
     const scoreX = bx + bs + 8
     const scoreTxt = fmt(shownScore)
-    g.fillText(scoreTxt, scoreX, y1)
-    const scoreW = g.measureText(scoreTxt).width
+    g.fillText(scoreTxt, scoreX, y1 - scoreSize * 0.22)
+    const scoreW0 = g.measureText(scoreTxt).width
+    g.font = '700 ' + Math.max(8, Math.min(10, topBarH * 0.28)) + 'px "Barlow Condensed", Arial, sans-serif'
+    g.fillStyle = '#ffd27a'
+    const lvScoreTxt = '+' + fmt(Math.max(0, shownScore - lvStart)) + ' lvl'
+    g.fillText(lvScoreTxt, scoreX, y1 + scoreSize * 0.62)
+    const scoreW = Math.max(scoreW0, g.measureText(lvScoreTxt).width)
 
     // right: level (allow fuller names; only ellipsize if truly overflow)
     const lvSize = Math.min(11, topBarH * 0.36)
