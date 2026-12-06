@@ -31,6 +31,20 @@ window.bbTrack = function(name, params){
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="favicon.png">
 <title>Blast Breaker</title>
+<meta name="description" content="Smash bricks. Bend physics. Black holes, white holes, worm holes and lasers - play Blast Breaker free in your browser.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Blast Breaker">
+<meta property="og:description" content="Smash bricks. Bend physics. Play free in your browser.">
+<meta property="og:url" content="https://six-figure-logic.github.io/Blast-Breaker/">
+<meta property="og:image" content="https://six-figure-logic.github.io/Blast-Breaker/og-image.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Blast Breaker: neon brick-breaker with black holes, white holes, worm holes and lasers">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Blast Breaker">
+<meta name="twitter:description" content="Smash bricks. Bend physics. Play free in your browser.">
+<meta name="twitter:image" content="https://six-figure-logic.github.io/Blast-Breaker/og-image.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Bungee&display=swap" rel="stylesheet">
@@ -1167,8 +1181,8 @@ const ACH = [
     {id: 'castle',      icon: '🏰', name: 'Siege Breaker',    desc: 'Clear the Castle'},
     {id: 'lvl20',       icon: '🌀', name: 'Event Horizon',    desc: 'Clear level 20 without losing a ball'},
     {id: 'hard10',      icon: '🥵', name: 'Hard Boiled',      desc: 'Clear level 10 on Hard'},
-    {id: 'weakling',    icon: '🪶', name: 'Space Dust',       desc: 'Destroy 5 bricks with an XXS foam ball (all time)', prog: () => [stats.dust, 5]},
     {id: 'wreckball',   icon: '🏗️', name: 'Wrecking Ball',    desc: 'Destroy 20 bricks with an XXL osmium ball (all time)', prog: () => [stats.osmium, 20]},
+    {id: 'trick',       icon: '🎯', name: 'Trick Shot',       desc: 'Hit one of the last 3 bricks after bouncing off 3 or more surfaces (walls, ceiling, steel bricks; not the paddle or shield)'},
     {id: 'rally',       icon: '🏓', name: 'Long Rally',       desc: 'Hit the paddle 100 times in a row without losing a ball'},
     {id: 'millionaire', icon: '💰', name: 'Millionaire',    desc: 'Score 1,000,000 in a single run'},
     {id: 'sixfig',      icon: '💯', name: 'Six-Figure Club',  desc: 'Score 100,000 in a single run'},
@@ -1189,24 +1203,24 @@ for(const [n, nm] of [[100, 'Brick Breaker'], [1000, 'Demolisher'], [100000, 'Qu
 for(const [n, nm] of [[50, 'Pill Taster'], [500, 'Pill Collector'], [5000, 'Pharmacist']]) tier('pills', n, '💊', nm, 'Collect ' + fmtN(n) + ' pills (all time)')
 for(const [n, nm] of [[200, 'Legendary']]) tier('combo', n, '👑', nm, 'Reach a ' + n + '-hit combo')
 for(const [n, nm] of [[5, 'Juggler'], [20, 'Ball Pit'], [36, 'Maximum Overload']]) tier('balls', n, n === 5 ? '🤹' : n === 20 ? '🫧' : '🎱', nm, 'Have ' + n + ' balls in play at once')
-tier('lvtnt', 10, '🪔', 'Firebug', 'Detonate 10 TNT bricks in one level')
 tier('foam', 50, '🪶', 'Feather Fury', 'Destroy 50 bricks with a foam ball (all time)')
 tier('osmium', 50, '🏗️', 'Heavy Metal', 'Destroy 50 bricks with an XXL osmium ball (all time)')
 for(const [n, nm] of [[500, 'Singularity']]) tier('eaten', n, '🔘', nm, 'Watch black holes eat ' + n + ' pills (all time)')
 for(const [n, nm] of [[10, 'Rookie'], [50, 'Veteran'], [100, 'Legend']]) tier('levels', n, '🏁', nm, 'Clear ' + n + ' levels (all time)')
 for(const [n, nm] of [[10, 'Static Shock'], [50, 'Power Cut'], [200, 'Blackout']]) tier('stuns', n, '⚡', nm, 'Stun a turret ' + n + ' times (all time)')
 tier('lvtnt', 50, '💣', 'Demolition Man', 'Detonate 50 TNT bricks in one level')
+tier('lvtnt', 70, '☢️', 'Ground Zero', 'Detonate 70 TNT bricks in one level')
 for(const n of [10, 20, 50, 100]) tier('maxDmg', n, '💥', 'Damage ×' + n, 'Hit for ×' + n + ' damage')
 /* trophy categories: display order (ids in order within each group) */
 const TCATS = [
-    ['Progress', ['first_clear', 'levels_10', 'levels_50', 'levels_100', 'lvl20', 'survivor', 'hard10', 'castle', 'flawless', 'rally', 'sixfig', 'millionaire']],
+    ['Progress', ['first_clear', 'levels_10', 'levels_50', 'levels_100', 'lvl20', 'survivor', 'hard10', 'castle', 'flawless', 'rally', 'trick', 'sixfig', 'millionaire']],
     ['Combos', ['combo20', 'combo50', 'combo100', 'combo_200']],
     ['Balls in play', ['balls_5', 'pinball', 'balls_20', 'balls_36']],
     ['Bricks', ['bricks_100', 'bricks_1000', 'wrecker', 'bricks_100000']],
-    ['TNT', ['lvtnt_10', 'pyro', 'lvtnt_50']],
+    ['TNT', ['pyro', 'lvtnt_50', 'lvtnt_70']],
     ['Pills', ['pills_50', 'pills_500', 'popper', 'pills_5000']],
     ['Black holes', ['spat', 'hungry', 'eaten_500']],
-    ['Ball materials', ['weakling', 'foam_50', 'wreckball', 'osmium_50']],
+    ['Ball materials', ['foam_50', 'wreckball', 'osmium_50']],
     ['Steel & beams', ['steel', 'ironstrike']],
     ['Turrets', ['stuns_10', 'stuns_50', 'stuns_200', 'lights', 'ricochet', 'frozen']],
     ['Damage', ['maxDmg_10', 'maxDmg_20', 'maxDmg_50', 'maxDmg_100']]
@@ -1227,10 +1241,9 @@ const CHAINS = [
     ['combo20', 'combo50', 'combo100', 'combo_200'],
     ['balls_5', 'pinball', 'balls_20', 'balls_36'],
     ['bricks_100', 'bricks_1000', 'wrecker', 'bricks_100000'],
-    ['lvtnt_10', 'pyro', 'lvtnt_50'],
+    ['pyro', 'lvtnt_50', 'lvtnt_70'],
     ['pills_50', 'pills_500', 'popper', 'pills_5000'],
     ['hungry', 'eaten_500'],
-    ['weakling', 'foam_50'],
     ['wreckball', 'osmium_50'],
     ['stuns_10', 'stuns_50', 'stuns_200'],
     ['maxDmg_10', 'maxDmg_20', 'maxDmg_50', 'maxDmg_100']
@@ -1520,6 +1533,7 @@ function addScore(n){   // adds points, checks score trophies and awards an extr
         lives++
         Snd.play('life')
         floater(W / 2, 300, 'Extra ball!', '#ffc400', 34, 1.6)
+        saveRun()
     }
 }
 
@@ -2085,7 +2099,7 @@ function explode(b, combo, turret){   // turret = a destroyed tower using the sa
 /* ------------------------------- balls ------------------------------- */
 // new ball; size follows the size pills. Per-ball state: spdK = trample slow, bhK = black-hole speed change, drain = trample power drain, whCool = wormhole cooldown
 function newBall(x, y, vx, vy){
-    return {x, y, vx, vy, px: x, py: y, r: CFG.ballR * mult('size'), stuck: false, offset: 0, combo: 0, trail: [], dead: false, spdK: 1, tramT: 0, whCool: 0, grow: 0, bhFree: 0, drain: 0, drainT: 0, bhK: 1, heldT: 0}
+    return {x, y, vx, vy, px: x, py: y, r: CFG.ballR * mult('size'), stuck: false, offset: 0, combo: 0, trail: [], dead: false, spdK: 1, tramT: 0, whCool: 0, grow: 0, bhFree: 0, drain: 0, drainT: 0, bhK: 1, heldT: 0, surf: 0}
 }
 // glues a docked ball on top of the paddle at its offset
 function dock(b){
@@ -2193,12 +2207,17 @@ function multiBall(){
     }
 }
 
+// Trick Shot: surfaces bounced off since the last paddle hit (walls, ceiling, steel); counts when the ball touches one of the last 3 breakable bricks
+function trickShot(b, br){
+    if(br.steel || bricksLeft > 3 || bricksLeft <= 0 || (b.surf || 0) < 3 || state !== 'playing') return
+    if(!ach.trick){ floater(b.x, b.y - 30, 'Trick shot!', '#ffd23f', 28, 1.4, 'Bungee, Impact, sans-serif') }
+    unlockAch('trick')
+}
 function ballKillTrophies(){                  // bricks destroyed directly by the ball (not by chain reactions)
     if(fireActive() || bombActive()) return
     const m = netOf('mass')
     if(m === -3){
         stats.foam++; statAch('foam', stats.foam)
-        if(netOf('size') === -CFG.maxStack){ stats.dust++; if(stats.dust >= 5) unlockAch('weakling') }
     }
     if(m === 3 && netOf('size') === CFG.maxStack){ stats.osmium++; if(stats.osmium >= 20) unlockAch('wreckball'); statAch('osmium', stats.osmium) }
 }
@@ -2231,6 +2250,7 @@ function brickCollide(b){
                 if(!fire){ b.drain += br.hp; trampleFx(b, br) }      // each trampled brick drains the ball's power by its HP
                 b.drainT = CFG.powerResetSec
                 ironCharge = 0
+                trickShot(b, br)
                 killBrick(br, {combo: b.combo, ox: b.x, oy: b.y})
                 ballKillTrophies()
                 countBounce()
@@ -2257,6 +2277,7 @@ function brickCollide(b){
     limitAngle(b)
     countBounce()
     if(best.steel){
+        b.surf++
         b.drainT = CFG.powerResetSec
         if(netOf('mass') === 2 && !fire && !bombActive() && state === 'playing' && ++ironCharge >= CFG.ironHits){      // iron on steel builds charge (shared by all balls)
             ironCharge = 0
@@ -2275,6 +2296,7 @@ function brickCollide(b){
     Snd.play('hit', b.combo)
     const ox = b.x - bnx * 6, oy = b.y - bny * 6
     for(let i = 0; i < 2; i++) spark(b.x - bnx * r, b.y - bny * r, Math.atan2(bny, bnx) + rand(-1, 1), rand(100, 260), 0.25, '#ffe6a8')
+    trickShot(b, best)
     const o = {combo: b.combo, ox, oy}
     if(bombActive()){                        // bomb ball: no damage of its own. First touch arms a brick as TNT, a touch on armed TNT sets it off.
         b.drainT = CFG.powerResetSec
@@ -2298,7 +2320,7 @@ function paddleBounce(b){
     b.vx = Math.sign(hit) * s * Math.cos(ang)
     b.vy = -s * Math.sin(ang)
     b.y = padY - b.r
-    b.combo = 0
+    b.combo = 0; b.surf = 0
     b.spdK = 1; b.tramT = 0; b.drain = 0; b.drainT = 0
     padFlash = 0.14
     lv.hits++
@@ -2419,9 +2441,9 @@ function stepBall(b, dt){
         b.px = b.x; b.py = b.y
         b.x += b.vx * sdt; b.y += b.vy * sdt
         // walls + ceiling
-        if(b.x - b.r < 0 && b.vx < 0){ b.x = b.r; b.vx = -b.vx; Snd.play('wall'); countBounce() }
-        else if(b.x + b.r > W && b.vx > 0){ b.x = W - b.r; b.vx = -b.vx; Snd.play('wall'); countBounce() }
-        if(b.y - b.r < CFG.ceiling && b.vy < 0){ b.y = CFG.ceiling + b.r; b.vy = -b.vy; Snd.play('wall'); countBounce() }
+        if(b.x - b.r < 0 && b.vx < 0){ b.x = b.r; b.vx = -b.vx; Snd.play('wall'); countBounce(); b.surf++ }
+        else if(b.x + b.r > W && b.vx > 0){ b.x = W - b.r; b.vx = -b.vx; Snd.play('wall'); countBounce(); b.surf++ }
+        if(b.y - b.r < CFG.ceiling && b.vy < 0){ b.y = CFG.ceiling + b.r; b.vy = -b.vy; Snd.play('wall'); countBounce(); b.surf++ }
         brickCollide(b)
         if(worms.length) wormCheck(b)
         if(b.vy > 0 && b.y <= padY + CFG.paddleH && b.y + b.r >= padY && b.x + b.r * 0.5 >= padX && b.x - b.r * 0.5 <= padX + padW){
@@ -2549,7 +2571,7 @@ function collect(p){
         case 'tnt': tntUntil = addTime(tntUntil); break
         case 'laser': laserShots = Math.min(laserCap(), laserShots + CFG.laserShots); break
         case 'multi': multiBall(); break
-        case 'extra': lives++; Snd.play('life'); break
+        case 'extra': lives++; Snd.play('life'); saveRun(); break
         case 'shield': shieldUntil = gt + shieldSecs(); shieldCharges = CFG.shieldCharges; shieldHp = wireHpMax(); break
         case 'score': scoreN = scoreXActive() ? Math.min(3, scoreN + 1) : 1; scoreUntil = addTime(scoreUntil); break
         case 'bolt': lightningStrike(true); break
@@ -3092,6 +3114,29 @@ function newGame(lvl){
     trk('game_start', {start_level: level, chaos: chaosOn()})
     startLevel()
 }
+/* run persistence: close or refresh the browser and the run resumes at the current level with the total score from the start of that level,
+   the paddle picked, and the balls remaining. Single-player only; cleared on game over and when you return to the title screen. */
+const RUN_KEY = 'bb_run'
+function saveRun(o){
+    if(MP || state === 'gameover' || (!booted && !(o && o.force))) return
+    store(RUN_KEY, JSON.stringify({v: 1, level: (o && o.level) || level, score: o && o.score != null ? o.score : lvStart, lives, nextLife, diff, skin: settings.skin}))
+}
+function clearRun(){ try { localStorage.removeItem(RUN_KEY) } catch(e){} }
+function loadRun(){
+    try {
+        const r = JSON.parse(localStorage.getItem(RUN_KEY) || 'null')
+        if(!r || r.v !== 1 || !(r.level >= 1) || !(r.score >= 0) || !(r.lives >= 1) || !DIFFS[r.diff]) return null
+        return r
+    } catch(e){ return null }
+}
+function resumeRun(r){
+    diff = r.diff; store('bb_diff', diff); syncHi()
+    if(SKINS.some(sk => sk.id === r.skin && skinOpen(sk))){ settings.skin = r.skin; saveSettings() }
+    newGame(Math.floor(r.level))
+    score = r.score; shownScore = r.score; lvStart = r.score
+    lives = Math.floor(r.lives); nextLife = r.nextLife > r.score ? r.nextLife : (Math.floor(r.score / CFG.extraLifeEvery) + 1) * CFG.extraLifeEvery
+    saveRun({force: true})
+}
 // builds and shows a level: layout, effects reset, bricks, turrets, docked ball, music, intro card
 function startLevel(){
     applyLayout()
@@ -3118,6 +3163,7 @@ function startLevel(){
         attempts[lvKey(level)] = (attempts[lvKey(level)] || 0) + 1
         trk('level_start', {level_name: 'L' + level + ' ' + patternFor(level).name, pattern: patternFor(level).name, attempt: attempts[lvKey(level)], lives, bricks_total: bricksLeft, chaos: chaosOn()})
     }
+    saveRun()
     levelIntro()
 }
 // last breakable brick gone: short victory delay before the clear screen
@@ -3136,6 +3182,7 @@ function loseLife(){
     resetEffects()
     if(MP){ mpAfterLoss(); return }
     if(lives <= 0){ gameOver(); return }
+    saveRun()
     applyEffects()
     balls.length = 0
     state = 'lostball'; banner = null; lostT = 0         // no ball on the paddle until the message is over
@@ -3347,11 +3394,11 @@ window.addEventListener('keydown', e => {      // while the policy is open: Esc 
     e.stopImmediatePropagation()
 }, true)
 
-function showMenu(){ mpEnd()                                   // TITLE SCREEN
+function showMenu(){ mpEnd(); clearRun()                  // TITLE SCREEN (leaving a run for the title abandons it)
     unlockOrientation()
     state = 'menu'; banner = null
     const nl = nextLevelFor(), cont = nl > 1
-    let h = '<div class="tagline">Crack it. Blast it. Blow it up. </div>'
+    let h = '<div class="tagline">Smash Bricks. Bend Physics.</div>'
     h += diffSeg() + '<div class="dnote">' + DNOTE[diff] + '</div>'
     h += '<div class="hiline">high score<b>' + fmt(hi) + '</b></div>'
     h += '<div class="meta" id="meta">⭐ <b>' + starTotal() + '</b> &nbsp;·&nbsp; 🏆 <b>' + trophyCount() + '/' + ACH.length + '</b></div>'
@@ -3831,6 +3878,7 @@ function showLevelClear(){
     const lvScore = score - lvStart, newBest = lvScore > lvBest(level)
     unlockTo(level + 1)
     state = 'levelclear'
+    saveRun({level: level + 1, score})        // closing here resumes at the next level with the bonus kept
     if(!lvStars[lvKey(level)]){ stats.levels++; saveStats(); statAch('levels', stats.levels) }      // only the first clear of each level on each difficulty counts
     const st0 = starsFor(), prevSt = starsOf(level)
     if(st0 > prevSt){ lvStars[lvKey(level)] = st0; store('bb_lvstars', JSON.stringify(lvStars)) }
@@ -3866,6 +3914,7 @@ function showLevelClear(){
 function gameOver(){
     unlockOrientation()
     state = 'gameover'
+    clearRun()
     stats.games++; saveStats()
     trackLevelEnd('fail')
     trk('game_over', {final_score: score, level_reached: level, start_level: startLvl, best_combo: run.bestCombo, total_bricks: run.bricks, total_pills: run.pills || 0, new_high_score: score > hi})
@@ -4522,7 +4571,7 @@ function drawHUD(){
     g.font = '400 28px Bungee, Impact, sans-serif'; g.fillStyle = '#fff'
     g.fillText(fmt(shownScore), 98, 36)
     g.font = '700 14px "Barlow Condensed", Arial, sans-serif'; g.fillStyle = '#8c98ad'
-    g.fillText(MP ? 'PLAYER ' + (MP.cur + 1) + '  ·  ' + MP.players[MP.cur].name.toUpperCase() : 'HIGH SCORE ' + fmt(Math.max(hi, score)) + '  ·  Level best ' + fmt(Math.max(lvBest(level), score - lvStart)), 98, 50)
+    g.fillText(MP ? 'PLAYER ' + (MP.cur + 1) + '  ·  ' + MP.players[MP.cur].name.toUpperCase() : 'HIGH SCORE ' + fmt(Math.max(hi, score)) + '  ·  LEVEL BEST ' + fmt(Math.max(lvBest(level), score - lvStart)), 98, 50)
     const dc = diff === 'easy' ? '#4cd964' : diff === 'hard' ? '#ff3b30' : '#ffb800'      // difficulty badge
     rr(g, 12, 11, 70, 32, 6); g.fillStyle = '#3a4357'; g.fill(); g.lineWidth = 1.5; g.strokeStyle = dc; g.stroke()
     g.textAlign = 'center'; g.fillStyle = dc; g.font = '700 11px "Barlow Condensed", Arial, sans-serif'; g.fillText('DIFFICULTY', 47, 22)
@@ -4542,7 +4591,7 @@ function drawHUD(){
     g.fillText('×' + m.toFixed(2), bx + 31, by + 17)
     g.textAlign = 'left'; g.font = '700 17px "Barlow Condensed", Arial, sans-serif'
     g.fillStyle = top > 0 ? '#ffd23f' : '#6b7690'
-    g.fillText(top > 0 ? 'combo ' + top + '  +' + Math.round((comboMult(top) - 1) * 100) + '%' : 'combo 0', bx + 74, by + 17)
+    g.fillText(top > 0 ? 'COMBO ' + top + '  +' + Math.round((comboMult(top) - 1) * 100) + '%' : 'COMBO 0', bx + 74, by + 17)
     const hp_ = hudPower(), dm = hp_.p
     const fmtD = v => v >= 10 ? v.toFixed(0) : v.toFixed(2).replace(/\.?0+$/, '')
     const drained = hp_.full - dm > 0.01
@@ -4558,7 +4607,7 @@ function drawHUD(){
 
     // lives
     g.textBaseline = 'alphabetic'
-    g.font = '700 14px "Barlow Condensed", Arial, sans-serif'; g.fillStyle = '#8c98ad'; g.fillText('Balls', 700, 24)
+    g.font = '700 14px "Barlow Condensed", Arial, sans-serif'; g.fillStyle = '#8c98ad'; g.fillText('BALLS', 700, 24)
     const spare = Math.max(0, lives - 1)          // the ball in play isn't counted
     const shown = Math.min(spare, 8)
     for(let i = 0; i < shown; i++) g.drawImage(spr.ball, 701 + i * 17, 31, 13, 13)
@@ -4566,12 +4615,12 @@ function drawHUD(){
 
     // level
     g.textAlign = 'right'
-    g.font = '400 20px Bungee, Impact, sans-serif'; g.fillStyle = '#fff'; g.fillText('Level ' + level, 1040, 30)
+    g.font = '400 20px Bungee, Impact, sans-serif'; g.fillStyle = '#fff'; g.fillText('LEVEL ' + level, 1040, 30)
     g.font = '700 14px "Barlow Condensed", Arial, sans-serif'; g.fillStyle = '#ffb800'; g.fillText(patternFor(level).name, 1040, 48)
 
     g.textAlign = 'right'; g.textBaseline = 'alphabetic'
     g.font = '700 16px "Barlow Condensed", Arial, sans-serif'; g.fillStyle = '#8c98ad'
-    g.fillText('ESC · pause', W - 20, 26);
+    g.fillText('ESC · PAUSE', W - 20, 26);
     g.fillStyle = Snd.muted ? '#ff6b60' : '#4cd964';
     g.fillText(Snd.muted ? '🔇 · M' : '🔊 · M', W - 20, 46);
 
@@ -4637,14 +4686,14 @@ function drawHUDMobile(){
     const scoreW0 = g.measureText(scoreTxt).width
     g.font = '700 ' + Math.max(8, Math.min(10, topBarH * 0.28)) + 'px "Barlow Condensed", Arial, sans-serif'
     g.fillStyle = '#ffd27a'
-    const lvScoreTxt = '+' + fmt(Math.max(0, shownScore - lvStart)) + ' lvl'
+    const lvScoreTxt = '+' + fmt(Math.max(0, shownScore - lvStart)) + ' LVL'
     g.fillText(lvScoreTxt, scoreX, y1 + scoreSize * 0.62)
     const scoreW = Math.max(scoreW0, g.measureText(lvScoreTxt).width)
 
     // right: level (allow fuller names; only ellipsize if truly overflow)
     const lvSize = Math.min(11, topBarH * 0.36)
     g.font = '400 ' + lvSize + 'px Bungee, Impact, sans-serif'
-    const lvTxt = 'Lv ' + level
+    const lvTxt = 'LV ' + level
     const lvW = g.measureText(lvTxt).width
     g.font = '700 ' + Math.max(9, lvSize - 1) + 'px "Barlow Condensed", Arial, sans-serif'
     let pname = patternFor(level).name
@@ -4665,8 +4714,8 @@ function drawHUDMobile(){
     const dCol = drained ? '#ff6b60' : (hp_.p > 1.05 ? '#ff9a3c' : (hp_.p < 0.95 ? '#8fb4d8' : '#c3ccdb'))
     const bits = [
         {t: '×' + mu.toFixed(2), c: mu > 1.02 ? '#ffd27a' : (mu < 0.98 ? '#8fb4d8' : '#9aa6ba')},
-        {t: 'combo ' + topC, c: topC > 0 ? '#ffd23f' : '#6b7690'},
-        {t: 'dmg ×' + fmtD(hp_.p) + (drained ? '/' + fmtD(hp_.full) : ''), c: dCol}
+        {t: 'COMBO ' + topC, c: topC > 0 ? '#ffd23f' : '#6b7690'},
+        {t: 'DMG ×' + fmtD(hp_.p) + (drained ? '/' + fmtD(hp_.full) : ''), c: dCol}
     ]
     const fs = Math.min(11, topBarH * 0.38)
     g.font = '700 ' + fs + 'px "Barlow Condensed", Arial, sans-serif'
@@ -4675,8 +4724,8 @@ function drawHUDMobile(){
     const slotGap = 16
     const slotW = [
         Math.max(g.measureText('×0.00').width, g.measureText(bits[0].t).width),
-        Math.max(g.measureText('combo 99').width, g.measureText(bits[1].t).width),
-        Math.max(g.measureText('dmg ×9.99').width, g.measureText(bits[2].t).width)
+        Math.max(g.measureText('COMBO 99').width, g.measureText(bits[1].t).width),
+        Math.max(g.measureText('DMG ×9.99').width, g.measureText(bits[2].t).width)
     ]
     let cx = scoreX + scoreW + slotGap
     const centerMax = rightX - rightW - 12
@@ -4689,35 +4738,15 @@ function drawHUDMobile(){
 
     // Balls label + icons (just before level)
     const spare = Math.max(0, lives - 1)
-    const br = 5
     g.font = '700 10px "Barlow Condensed", Arial, sans-serif'
-    const ballsLabel = 'Balls'
-    const ballsLabelW = g.measureText(ballsLabel).width
     let lifeX = centerMax - 8
+    g.textAlign = 'right'
     if(spare === 0){
-        g.textAlign = 'right'
         g.fillStyle = '#ff6b60'
         g.fillText('LAST', lifeX, y1)
     } else {
-        const n = Math.min(spare, 4)
-        const iconsW = n * (br * 2 + 2) + (spare > 4 ? 18 : 0)
-        // "Balls" label to the left of the icons
-        const labelX = lifeX - iconsW - ballsLabelW - 6
-        if(labelX > cx + 4){
-            g.textAlign = 'left'
-            g.fillStyle = '#8c98ad'
-            g.fillText(ballsLabel, labelX, y1)
-            lifeX = labelX + ballsLabelW + 4
-        } else {
-            lifeX -= iconsW
-        }
-        for(let i = 0; i < n; i++)
-            g.drawImage(spr.ball, lifeX + i * (br * 2 + 2), y1 - br, br * 2, br * 2)
-        if(spare > 4){
-            g.textAlign = 'left'
-            g.fillStyle = '#fff'
-            g.fillText('×' + spare, lifeX + n * (br * 2 + 2) + 1, y1)
-        }
+        g.fillStyle = '#c3ccdb'
+        g.fillText('BALLS ×' + spare, lifeX, y1)      // text, not icons, so it never runs into the damage readout
     }
 
     // level
@@ -5275,8 +5304,9 @@ $('cSet').addEventListener('click', () => { Snd.resume(); showSettings(showMenu)
 buildSprites()
 applyLayout()
 resize()
+const savedRun = loadRun()      // read before anything below can overwrite it
 newGame()
-showMenu()
+if(savedRun) resumeRun(savedRun); else showMenu()
 booted = true
 trk('game_open', {returning: starTotal() > 0, trophies: trophyCount(), stars: starTotal(), top_level: unl()})
 requestAnimationFrame(loop)
