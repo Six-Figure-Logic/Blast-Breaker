@@ -1368,7 +1368,7 @@ const BRIEFS = [
     {id: 'b_laser', at: CFG.unlock.laser, icon: '🔫', title: 'Lasers', rows: () => [
         ['🔫', touchy() ? 'Grab a <b>Lasers</b> pill, then <b>tap</b> to fire twin shots.' : 'Grab a <b>Lasers</b> pill, then <b>click</b> or press <b>Space</b> to fire twin shots.'],
         ['⏳', '<b>Hold</b> to charge a super beam: +1 power per second, up to 10 (it uses that many shots). A <b>full 10-power beam</b> breaks steel.']]},
-    {id: 'b_steel', at: CFG.unlock.steel, icon: '⚙️', title: 'Steel bricks', ok: () => bricks.some(b => b.steel), rows: () => [
+    {id: 'b_steel', at: CFG.unlock.steel, late: true, icon: '⚙️', title: 'Steel bricks', ok: () => bricks.some(b => b.steel), rows: () => [
         ['⚙️', '<b>Steel</b> never breaks from ball hits, not even a fireball. Take it out with <b>⚡ Lightning</b> or a <b>full 10-power laser beam</b>.']]},
     {id: 'b_holes', at: CFG.unlock.worm, icon: '🌀', title: 'Wormholes', rows: () => [
         ['🌀', '<b>Wormholes</b> teleport the ball to another one at random.']]},
@@ -1377,7 +1377,7 @@ const BRIEFS = [
         ['⏱️', '<b>No ball hogging:</b> hold a ball for ' + CFG.hogSec + 's and it is released automatically, costing ' + CFG.hogCost + ' magnets. A ' + CFG.hogWarnSec + 's warning comes first.']]},
     {id: 'b_black', at: CFG.unlock.blackHole, icon: '🕳️', title: 'Black holes', rows: () => [
         ['🕳️', '<b>Black holes</b> pull in balls, pills and lasers. Can swallow pills or launch them into space.'],
-        ['⏱️', 'If you ball is stuck in perpetual motion for ' + CFG.idleBhSec + 's without hitting a brick, a black hole drifts in by itself.']]},
+        ['⏱️', 'If ' + CFG.idleBhSec + 's pass with no brick or paddle hit, a black hole drifts in by itself to shake the ball loose.']]},
     {id: 'b_white', at: CFG.unlock.whiteHole, icon: '☀️', title: 'White holes', rows: () => [
         ['☀️', '<b>White holes</b> push everything away, and spit out every pill the black holes ate.']]},
     {id: 'b_turret', at: 11, icon: '👽', title: 'Turrets', ok: () => !!patternFor(level).guards, rows: () => [
@@ -1391,7 +1391,7 @@ function levelIntro(){
         banner = {title: 'Level ' + level, sub: patternFor(level).name, t: 0, dur: 2.4}
         if(MOB) lockOrientation()
     }
-    const topics = (booted && settings.tips) ? BRIEFS.filter(t => t.at === level && !tipsSeen[t.id] && (!t.ok || t.ok())) : []
+    const topics = (booted && settings.tips) ? BRIEFS.filter(t => (t.at === level || (t.late && level > t.at)) && !tipsSeen[t.id] && (!t.ok || t.ok())) : []
     if(!topics.length){ after(); return }
     topics.forEach(t => { tipsSeen[t.id] = 1 }); store('bb_tips', JSON.stringify(tipsSeen))
     banner = null
@@ -2464,7 +2464,7 @@ function stepBall(b, dt){
                 for(let k = 0; k < 5; k++) spark(b.x, sy, -Math.PI / 2 + rand(-1.3, 1.3), rand(100, 240), 0.3, '#8ff3ff')
             }
         }
-        if(b.y - b.r > H){ b.dead = true; lv.ballsLost++; rally = 0; return }
+        if(b.y - b.r > H){ b.dead = true; lv.ballsLost++; return }
     }
 }
 
@@ -3173,6 +3173,7 @@ function startClear(){
 }
 // last ball lost: -1 life, effects reset, new docked ball (or game over)
 function loseLife(){
+    rally = 0
     lives--
     lv.lost++
     trk('life_lost', {lives_left: lives, duration_s: Math.round(lv.time || 0), bricks_left: Math.max(0, bricksLeft), bricks: lv.bricks, level_score: score - lvStart, attempt: attempts[lvKey(level)] || 1})
@@ -3720,13 +3721,14 @@ function showHelp(){
     const TABS = [
         ['Basics', '🎮', `<ul class="ico">
             <li data-desk>🖱️ <b>Move</b> with the mouse. ⬅️➡️ keys work too.</li>
-            <li data-desk>🚀 <b>Click</b> or <b>Space</b> to launch, or to release from a sticky paddle (🧲).</li>
+            <li data-desk>🚀 <b>Click</b> to launch, or to release from a sticky paddle (🧲).</li>
             <li data-desk>⏸️ <b>Esc</b> / <b>P</b> pause &nbsp;·&nbsp; 🔇 <b>M</b> mute</li>
             <li data-mob>👆 <b>Drag</b> to move the paddle.</li>
             <li data-mob>⬆ <b>Swipe up</b> to launch, or to release from a sticky paddle (🧲).</li>
             <li>🧲 A ball held for <b>${CFG.hogSec}s</b> is released automatically and costs ${CFG.hogCost} magnets.</li>
             <li data-mob>🔫 <b>Tap</b> to fire lasers · <b>press and hold</b> to charge a super beam.</li>
             <li data-mob>⏸ Use the <b>pause</b> button at the top left.</li>
+            <li>⏱️ After a BALL LOST, the new ball launches by itself after ${CFG.autoLaunchSec}s.</li>
             <li>🏁 Break every <b>breakable</b> brick to clear the level.</li></ul>`],
         ['Bricks', '🧱', `<ul class="ico">
             <li>🟨🟩🟪⬛ <b>Normal:</b> 1 to 4 hp. Cracks indicate damage.</li>
@@ -3737,24 +3739,26 @@ function showHelp(){
             <li>🔫 <b>Gun</b> <span class="dim">(level ${CFG.unlock.laser}+)</span>: drops lasers. &nbsp; 🛡️ <b>Shield:</b> drops a safety net.</li>
             <li>🌀 <b>Wormhole</b> <span class="dim">(level ${CFG.unlock.worm}+)</span>: teleports the ball to another wormhole.</li></ul>`],
         ['Pills', '💊', `<ul class="ico">
-            <li>💊 <b>Catch</b> falling pills with the paddle. Each effect lasts 12s. Effects stack.</li>
+            <li>💊 <b>Catch</b> falling pills with the paddle. Each pickup adds 12s (max 60s). Size, speed, paddle and material pills stack up to 3 times.</li>
             <li>⬅️➡️ Wide paddle &nbsp; ➡️⬅️ Narrow paddle</li>
             <li>  <span style="font-size: 24px;">🟡</span> Big ball &nbsp;   <span style="font-size: 12px;">🟡</span> Small ball</li>
             <li>🐢 Slow &nbsp; ☄️ Fast &nbsp; ⛏️ Heavy &nbsp; 🪶 Light</li>
             <li>🧲 Sticky <span class="dim">(level ${CFG.unlock.sticky}+)</span> &nbsp; 🔥 Fireball &nbsp; 🟡×3 Multi-ball &nbsp; 🛡️ Safety net</li>
             <li>🧨 Demolition Squad: ball becomes a 💣 with 0 power. It arms bricks as TNT; hit armed TNT to detonate.</li>
-            <li>⚡ Lightning &nbsp; 💰×2 Double points &nbsp; </li>
+            <li>⚡ Lightning &nbsp; 💰×2 Double points (stacks to ×8) &nbsp; 🔫 Lasers <span class="dim">(level ${CFG.unlock.laser}+)</span> &nbsp; 🟢+1 Extra ball (rare)</li>
             <li>🕳️ Black hole <span class="dim">(level ${CFG.unlock.blackHole}+)</span> &nbsp; ☀️ White hole <span class="dim">(level ${CFG.unlock.whiteHole}+)</span></li></ul>`],
         ['Damage', '💥', `<ul class="ico">
             <li>💪 <b>Bigger, faster, heavier</b> ball = harder hit. Smaller, slower, lighter = weaker.</li>
             <li>🫯 Hit hard enough and the ball <b>tramples</b> straight through a brick.</li>
             <li>🔋 Each trampled brick <b>drains</b> the ball's power. It refills after 1s with no hits, or on a paddle touch.</li>
             <li>📟 <b>dmg</b> at the top of the screen shows your live power.</li>
-            <li>🔥 Fireball burns through everything (except steel).</li></ul>`],
+            <li>🔥 Fireball burns through all bricks (except steel).</li>
+            <li>🔥 🪵 Fire burns away at Wooden balls (causes them to gradually shrink)</li>
+            <li>🔥 ⚪ Fire causes foam balls to swell (gradually grow)</li></ul>`],
         ['Lasers', '🔫', `<ul class="ico">
             <li data-desk>🔫 <b>Click</b> or <b>Space</b> to fire lasers.</li>
             <li data-mob>🔫 <b>Tap</b> to fire lasers.</li>
-            <li>🔫 You can hold at most <b>60</b> lasers.</li>
+            <li>🔫 Each pill gives ${CFG.laserShots} shots. You can hold at most <b>${CFG.laserMax}</b> (120 with the Plasma paddle).</li>
             <li>⏳ <b>Hold</b> to charge: +1 power per second, up to 10 (uses up that many lasers).</li>
             <li>🚀 <b>Release</b> to fire twin beams. Damage = power.</li>
             <li>🪫 Each brick it breaks drains the beam by that brick's HP.</li>
@@ -3762,19 +3766,20 @@ function showHelp(){
         ['Hazards', '☄️', `<ul class="ico">
             <li>🕳️ <b>Black holes</b> <span class="dim">(level ${CFG.unlock.blackHole}+)</span> act as a gravity well for balls, pills and even lasers.  They can eat pills but never the ball or a laser.</li>
             <li>☀️ <b>White holes</b> <span class="dim">(level ${CFG.unlock.whiteHole}+)</span> repel everything. Spits out every pill the black holes ate.</li>
-            <li>⚡ <b>Lightning:</b> with under 10 bricks left, a free strike every 100 bounces.</li>
+            <li>⚡ <b>Lightning:</b> with under 10 bricks left, a free strike every 100 bounces off walls, ceiling and bricks (paddle hits don't count).</li>
             <li>🌀 Wormholes keep your speed and combo.</li>
-            <li>👽 <b>Turrets</b> <span class="dim">(Castle, steel levels)</span> fire green bolts that <b>freeze your paddle for ${CFG.guard.freeze}s</b>. A laser hit <b>stuns a turret for ${CFG.guard.stun}s</b> (full 10-power beam: <b>${CFG.guard.beamStun}s</b>) and interrupts its charge. Black and white holes bend their bolts too, and a bolt that hits a turret <b>destroys it</b>. Nothing else can.</li></ul>`],
+            <li>👽 <b>Turrets</b> <span class="dim">(Castle, steel levels)</span> fire green bolts that <b>freeze your paddle for ${CFG.guard.freeze}s</b>. A laser hit <b>stuns a turret for ${CFG.guard.stun}s</b> (full 10-power beam: <b>${CFG.guard.beamStun}s</b>) and interrupts its charge. Black and white holes bend their bolts too, and a bolt that hits a turret <b>destroys it</b>. Nothing else can destroy them.</li></ul>`],
         ['Score', '🏆', `<ul class="ico">
             <li>🧱 Bricks give <b>10 pts per HP</b>. A 4-HP brick = 40.</li>
             <li>🧮 Your <b>multiplier</b> (top of screen) changes with active pills.</li>
-            <li>😈 Risky pills <span class="hot">add</span> to it. 😇 Power-ups <span class="dim">lower</span> it.</li>
-            <li>💫 <b>Combo:</b> each brick hit without touching the paddle adds <b class="hot">+20%</b>. Every ball has its own combo; the top one is shown.</li>
+            <li>😈 Risky pills <span class="hot">add</span> to it. 😇 Helpful pills <span class="dim">lower</span> it, except 💰 Double points, which doubles it.</li>
+            <li>💫 <b>Combo:</b> each brick hit without touching the paddle adds <b class="hot">+20%</b> (max +1000% at 50 hits). Each ball has its own combo.</li>
             <li>🎁 Clear a level for a bonus, plus extra for unused lives.</li>
             <li>💯 Clear all bricks including steel for an extra point bonus.</li>
             <li data-desk>📋 Pause (P) to see your full stats and total multiplier.</li>
             <li data-mob>📋 Pause (⏸) to see your full stats and total multiplier.</li>
-            <li>⭐ Clear a level without losing a ball for 3 stars. 🏆 Trophies unlock new paddle styles.</li></ul>`]
+            <li>⭐ Clear a level without losing a life for 3 stars. </li>
+            <li>🏆 Trophies unlock new paddle styles.</li></ul>`]
     ]
     let h = '<div class="tabs">'
     TABS.forEach((t, i) => { h += '<button class="tbtn' + (i ? '' : ' on') + '" data-t="' + i + '">' + t[1] + ' ' + t[0] + '</button>' })
