@@ -2,19 +2,14 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<!-- Consent defaults (must run before the Google tag): analytics off by default in EEA/UK/CH until the player allows it -->
 <script>
 window.dataLayer = window.dataLayer || [];
 function gtag(){ dataLayer.push(arguments); }
-gtag('consent', 'default', {ad_storage:'denied', ad_user_data:'denied', ad_personalization:'denied', analytics_storage:'denied', region:['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH'], wait_for_update:500});
-gtag('consent', 'default', {ad_storage:'denied', ad_user_data:'denied', ad_personalization:'denied', analytics_storage:'granted'});
-try { var bbC = localStorage.getItem('bb_consent'); if(bbC === 'granted' || bbC === 'denied') gtag('consent', 'update', {analytics_storage: bbC}); } catch(e){}
 gtag('js', new Date());
 gtag('config', 'G-WMWMWE807E');
-// bbTrack(name, params): sends a gameplay event to Google Analytics; silent if the player declined analytics
+// bbTrack(name, params): sends a gameplay event to Google Analytics
 window.bbTrack = function(name, params){
     try {
-        if(localStorage.getItem('bb_consent') === 'denied') return;
         var o = {game: 'blast_breaker'};
         for(var k in params) if(params[k] !== undefined) o[k] = params[k];
         gtag('event', name, o);
@@ -431,19 +426,6 @@ window.bbTrack = function(name, params){
     @media (max-height:520px){ #tip{ font-size:16px; padding:7px 12px; bottom:15%; width:min(80vw,520px); } #tip .ic{ font-size:22px; } #tip .lbl{ display:none; } .toast{ padding:5px 12px 5px 6px; } .toast .ti{ width:34px; height:34px; font-size:22px; } .toast span.d{ display:none; } }
 
     /* ---------- analytics consent + privacy policy ---------- */
-    #privLayer a{ color:var(--amber); }
-    #privLayer{ position:fixed; inset:0; z-index:90; display:none; align-items:center; justify-content:center; padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom)); background:rgba(3,5,9,.82); -webkit-backdrop-filter:blur(4px); backdrop-filter:blur(4px); }
-    #privLayer.show{ display:flex; }
-    #privLayer .pv{ width:min(94vw,640px); max-height:92vh; max-height:92dvh; display:flex; flex-direction:column; box-sizing:border-box; background:linear-gradient(180deg,var(--plate-2),var(--plate)); border:2px solid var(--edge); border-radius:14px; color:var(--text); overflow:hidden; box-shadow:0 30px 80px rgba(0,0,0,.7); animation:panelIn .28s cubic-bezier(.2,.9,.3,1.2); }
-    #privLayer h1{ margin:12px 20px 6px; font:400 clamp(22px,4.5vw,30px)/1.1 'Bungee','Impact',sans-serif; color:#fff; text-align:center; }
-    #privLayer .pvb{ flex:1; min-height:0; overflow:auto; padding:0 20px 8px; text-align:left; font-size:17px; line-height:1.35; color:#c3ccdb; touch-action:pan-y; -webkit-user-select:text; user-select:text; scrollbar-width:thin; scrollbar-color:var(--edge) transparent; }
-    #privLayer .pvb h3{ margin:14px 0 4px; font:700 19px 'Barlow Condensed',sans-serif; color:var(--amber); letter-spacing:.5px; text-transform:uppercase; }
-    #privLayer .pvb p{ margin:0 0 8px; } #privLayer .pvb ul{ margin:0 0 8px; padding-left:20px; } #privLayer .pvb li{ margin:3px 0; }
-    #privLayer .pvf{ padding:10px 20px 14px; border-top:1px solid var(--edge); text-align:center; }
-    #privLayer .pvs{ font-size:16px; color:#8c98ad; margin-bottom:8px; } #privLayer .pvs b{ color:#fff; }
-    #privLayer .cbtns{ display:flex; gap:8px; justify-content:center; flex-wrap:wrap; }
-    #privLayer button{ font:700 18px 'Barlow Condensed',sans-serif; padding:8px 18px; border:0; border-radius:10px; cursor:pointer; color:#1a1200; background:linear-gradient(180deg,var(--amber-hi),var(--amber)); }
-    #privLayer button.n{ background:linear-gradient(180deg,#46506a,#3a4357); color:#e8edf5; }
 </style>
 </head>
 <body class="playing">
@@ -466,14 +448,6 @@ window.bbTrack = function(name, params){
     </div>
 </div>
 
-<div id="privLayer" role="dialog" aria-modal="true" aria-labelledby="pvT">
-    <div class="pv">
-        <div class="tape"></div>
-        <h1 id="pvT">Privacy &amp; analytics</h1>
-        <div class="pvb" id="pvBody"></div>
-        <div class="pvf"><div class="pvs" id="pvStat"></div><div class="cbtns"><button id="pvOn">Allow analytics</button><button id="pvOff" class="n">Turn off</button><button id="pvX" class="n">Close</button></div></div>
-    </div>
-</div>
 
 <script>
 (() => {
@@ -1188,7 +1162,7 @@ const ACH = [
     {id: 'sixfig',      icon: '💯', name: 'Six-Figure Club',  desc: 'Score 100,000 in a single run'},
     {id: 'wrecker',     icon: '🧱', name: 'Wrecking Crew',    desc: 'Break 10,000 bricks (all time)', prog: () => [stats.bricks, 10000]},
     {id: 'survivor',    icon: '🛟', name: 'Survivor',         desc: 'Bounce long enough to earn the endgame lightning strike (100 bounces)'},
-    {id: 'popper',      icon: '💊', name: 'Pill Popper',      desc: 'Collect 1,000 pills (all time)', prog: () => [stats.pills, 1000]}
+    {id: 'popper',      icon: '💊', name: 'Pill Popper',      desc: 'Collect 2,000 pills (all time)', prog: () => [stats.pills, 2000]}
 ]
 /* tiered trophies: each tier is its own trophy. stat = a key in `stats` (all time, with progress bar) or a per-run value fed to statAch() */
 const TIERS = {}
@@ -1341,7 +1315,7 @@ function showSkinPopup(){
     store('bb_skinseen', JSON.stringify(skinSeen))
     const h = '<h2>🎨 New paddle unlocked!</h2><div class="bigpd" style="background:linear-gradient(180deg,' + sk.a + ',' + sk.b + ' 45%,' + sk.c + ')"></div><div class="pname">' + esc(sk.name) + '</div><div class="ppow">' + esc(SKIN_POWERS[sk.id] || '') + '</div><div class="prow"><button class="go" id="popEq">Equip it</button><button id="popOk">Later</button></div>'
     popLayer(h, L => {
-        L.querySelector('#popEq').addEventListener('click', () => { settings.skin = sk.id; saveSettings(); closePop(); showChaosPopup() })
+        L.querySelector('#popEq').addEventListener('click', () => { settings.skin = sk.id; saveSettings(); applyEffects(); closePop(); showChaosPopup() })
         L.querySelector('#popOk').addEventListener('click', () => { closePop(); showChaosPopup() })
     })
 }
@@ -3335,7 +3309,7 @@ function showPaddlePick(n){
         {label: '▶ Start', cls: 'cta', fn: () => startRun(n)},
         {label: '← Back', alt: true, nolock: true, fn: showMenu}
     ], {cls: 'compact trop', stack: true})
-    $('skinPick').querySelectorAll('.skin:not(.lock)').forEach(el => el.addEventListener('click', () => { settings.skin = el.dataset.s; saveSettings(); showPaddlePick(n) }))
+    $('skinPick').querySelectorAll('.skin:not(.lock)').forEach(el => el.addEventListener('click', () => { settings.skin = el.dataset.s; saveSettings(); applyEffects(); showPaddlePick(n) }))
 }
 
 // CHAOS MODE switch (same style as the settings toggles): title screen and level select
@@ -3345,55 +3319,6 @@ function chaosToggle(){
 }
 function wireChaos(){ $('chaosBox').addEventListener('change', e => { settings.chaos = e.target.checked; saveSettings(); trk('chaos_toggle', {enabled: e.target.checked}) }) }
 
-const PRIVACY_HTML = `<p><b>Last updated: December 3, 2026</b></p>
-<p>Blast Breaker is a browser game published by Six Figure Logic. This page explains what the game stores and what it shares for analytics. Questions: <a href="mailto:6figurelogic@gmail.com">6figurelogic@gmail.com</a></p>
-<h3>The short version</h3>
-<ul>
-<li>No account, no ads, no personal details requested. Nothing you type (such as the name on a high score) is sent to us or to analytics.</li>
-<li>The game sends anonymous play statistics to Google Analytics so we can see which levels are fun, too hard or too easy. In the EU, UK and Switzerland this only happens if you allow it; elsewhere it is on unless you turn it off.</li>
-<li>You can turn analytics on or off at any time from the Privacy link on the title screen or in Settings.</li>
-</ul>
-<h3>What is stored on your device</h3>
-<p>Your progress, unlocked levels, trophies, high scores, settings, chosen difficulty, any name you type for a high score, and your analytics choice are saved in your browser's local storage. This stays on your device. Clearing your browser data removes it.</p>
-<h3>What analytics collects</h3>
-<ul>
-<li>Gameplay events: game and level starts and ends, level and difficulty, score, time played, lives lost, bricks cleared, power-ups collected, paddle style, trophies unlocked, and use of buttons such as Share, Help and Trophies.</li>
-<li>Technical data Google Analytics gathers automatically: browser and device type, screen size, language, approximate location (country or city level, derived from your IP address), referring site, and a random identifier stored in a cookie or similar technology.</li>
-</ul>
-<p>We do not collect your name, email address, or precise location through analytics, and we do not use the data for advertising or sell it.</p>
-<h3>How we use it</h3>
-<p>Only to understand how the game is played and to improve it: balancing difficulty, fixing frustrating levels, and deciding what to build next.</p>
-<h3>Who processes it</h3>
-<p>Google (Google Analytics) processes analytics data on our behalf, and may do so in countries outside your own. See <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener">how Google uses data</a>. Analytics data is kept for a limited period (no longer than 14 months).</p>
-<h3>Your choices and rights</h3>
-<p>Choose "Turn off" in the Privacy screen and the game stops sending gameplay events and withholds analytics consent from Google. You can also block cookies in your browser or use the <a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener">Google Analytics opt-out add-on</a>. Depending on where you live (for example the EU or UK under GDPR, California, or Israel) you may have rights to access, correct or delete personal data; email us and we will respond. Because analytics data is not linked to your name, we may need your analytics identifier to find it.</p>
-<h3>Children</h3>
-<p>The game is not directed at children under 13, and we do not knowingly collect personal data from them.</p>
-<h3>Changes</h3>
-<p>If this policy changes, the date above is updated, and we will let you know in the game if the changes are significant.</p>`
-const consentGet = () => { try { const c = localStorage.getItem('bb_consent'); return c === 'granted' || c === 'denied' ? c : '' } catch(e){ return '' } }
-function consentSet(v){
-    store('bb_consent', v)
-    try { window.gtag('consent', 'update', {analytics_storage: v}) } catch(e){}
-    const box = $('consentBox'); if(box) box.remove()
-}
-function privStat(){ const c = consentGet(); $('pvStat').innerHTML = 'Analytics: <b>' + (c === 'granted' ? 'allowed' : c === 'denied' ? 'off' : 'not chosen yet') + '</b>' }
-function showPrivacy(){
-    if(state === 'playing' || state === 'ready') pause()
-    $('pvBody').innerHTML = PRIVACY_HTML; $('pvBody').scrollTop = 0
-    privStat()
-    $('privLayer').classList.add('show')
-    setTimeout(() => $('pvX').focus({preventScroll: true}), 0)
-}
-function closePriv(){ $('privLayer').classList.remove('show') }
-$('pvOn').addEventListener('click', () => { consentSet('granted'); privStat() })
-$('pvOff').addEventListener('click', () => { consentSet('denied'); privStat() })
-$('pvX').addEventListener('click', closePriv)
-window.addEventListener('keydown', e => {      // while the policy is open: Esc closes it, and no key reaches the game
-    if(!$('privLayer').classList.contains('show')) return
-    if(e.code === 'Escape'){ e.preventDefault(); closePriv() }
-    e.stopImmediatePropagation()
-}, true)
 
 function showMenu(){ mpEnd(); clearRun()                  // TITLE SCREEN (leaving a run for the title abandons it)
     unlockOrientation()
@@ -3417,10 +3342,9 @@ function showMenu(){ mpEnd(); clearRun()                  // TITLE SCREEN (leavi
         const row = document.createElement('div'); row.className = 'sec'; pair.forEach(k => row.appendChild(k)); bx.appendChild(row)
     }
     const ver = document.createElement('div'); ver.className = 'ver'; ver.title = 'Blast Breaker v1.0'
-    ver.innerHTML = '<span>Blast Breaker v1.0</span><span>·</span><span>© 2026</span><span>·</span><a href="mailto:6figurelogic@gmail.com?subject=Blast%20Breaker%20feedback" target="_blank" rel="noopener" id="fbLink">Feedback</a><span>·</span><a href="#" id="privLink">Privacy</a>'
+    ver.innerHTML = '<span>Blast Breaker v1.0</span><span>·</span><span>© 2026</span><span>·</span><a href="mailto:6figurelogic@gmail.com?subject=Blast%20Breaker%20feedback" target="_blank" rel="noopener" id="fbLink">Feedback</a>'
     $('pBtns').after(ver)
     $('fbLink').addEventListener('click', () => trk('feedback_click'))
-    $('privLink').addEventListener('click', e => { e.preventDefault(); showPrivacy() })
     wireChaos()
     if(chaosNews()) setTimeout(showChaosPopup, 450)
     $('pBody').querySelectorAll('.seg button').forEach(el => el.addEventListener('click', () => {
@@ -3586,7 +3510,7 @@ function mpLevelClear(){
         '<dl><dt>Total score</dt><dd class="big">' + fmt(score) + '</dd></dl>'
     panel(MP.players[MP.cur].name + ' · Level ' + level + ' clear!', 'Nice demolition.', html, [
         {label: 'Next level ▶', cls: 'cta', fn: () => { level++; startLevel() }},
-        {label: '☰ Menu', alt: true, nolock: true, fn: showMenu}
+        {label: '☰ Menu', alt: true, keep: true, fn: () => confirmReset('Quit to menu?', 'This ends the multi-player game. <b>All current scores</b> will be reset.', 'Yes, quit', showMenu)}
     ], {cls: 'compact'})
 }
 function mpGameOver(){
@@ -3678,8 +3602,7 @@ function showSettings(back){
     h += '</div>'
     panel('Settings', '', h, [
         {label: '← Back', cls: 'cta', nolock: true, fn: () => back ? back() : showMenu()},
-        {label: '↺ Reset intro cards', alt: true, keep: true, fn: el => { tipsSeen = {}; store('bb_tips', '{}'); el.textContent = '✓ Cards reset'; setTimeout(() => { el.textContent = '↺ Reset intro cards' }, 1600) }},
-        {label: '🔒 Privacy & analytics', alt: true, keep: true, fn: () => showPrivacy()}
+        {label: '↺ Reset intro cards', alt: true, keep: true, fn: el => { tipsSeen = {}; store('bb_tips', '{}'); el.textContent = '✓ Cards reset'; setTimeout(() => { el.textContent = '↺ Reset intro cards' }, 1600) }}
     ], {stack: true, cls: 'compact trop'})
     $('sMus').addEventListener('input', e => { settings.music = e.target.value / 100; saveSettings(); Snd.resume(); Snd.setMusic() })
     $('sSfx').addEventListener('input', e => { settings.sfx = e.target.value / 100; saveSettings(); Snd.resume(); Snd.setSfx() })
@@ -3910,7 +3833,7 @@ function showLevelClear(){
         {label: 'Next level ▶', cls: 'cta', hide: newBest, fn: () => { done(); level++; startLevel() }},
         ...achButton(),
         {label: '📋 Share', alt: true, keep: true, hide: newBest, fn: el => doShare(shareText('clear'), el)},
-        {label: '☰ Menu', alt: true, nolock: true, fn: () => { done(); showMenu() }}
+        {label: '☰ Menu', alt: true, keep: true, fn: () => confirmReset('Quit to menu?', 'Your current score of <b>' + fmt(score) + '</b> will be reset.', 'Yes, quit', () => { done(); showMenu() })}
     ], {cls: 'compact'})
     focusName()
     postLevelPopups()
@@ -4751,7 +4674,9 @@ function drawHUDMobile(){
         g.fillText('LAST', lifeX, y1)
     } else {
         g.fillStyle = '#c3ccdb'
-        g.fillText('BALLS ×' + spare, lifeX, y1)      // text, not icons, so it never runs into the damage readout
+        const bt = '×' + spare, bis = 11
+        g.fillText(bt, lifeX, y1)                       // one ball icon + count, so it never runs into the damage readout
+        g.drawImage(spr.ball, lifeX - g.measureText(bt).width - bis - 3, y1 - bis / 2, bis, bis)
     }
 
     // level
@@ -5064,6 +4989,7 @@ window.addEventListener('keydown', e => {
         if(e.code === 'Enter' || e.code === 'NumpadEnter'){ const b = [...$('pBtns').children].find(x => !x.disabled); if(b) b.click() }
         return
     }
+    if(e.code === 'Space' && (ov.classList.contains('show') || $('popLayer').classList.contains('show'))) e.preventDefault()      // Space never presses a focused menu button
     if($('popNo') && (e.code === 'KeyP' || e.code === 'Escape')){ closePop(); return }      // confirm popup open: cancel it, stay paused
     if(state === 'paused' && $('sSens') && (e.code === 'KeyP' || e.code === 'Escape')){ showPause(); return }      // settings opened from pause: back to the pause menu
     if(e.code === 'KeyP' || e.code === 'Escape'){
@@ -5090,6 +5016,7 @@ window.addEventListener('keydown', e => {
 window.addEventListener('pointerup', e => { if(e.pointerType === 'touch') touchUp(e); pressUp() })
 window.addEventListener('pointercancel', () => { charging = false; chargeT = 0; tp.id = null; clearTimeout(tp.holdT) })
 window.addEventListener('keyup', e => {
+    if(e.code === 'Space' && !(e.target && e.target.tagName === 'INPUT') && (ov.classList.contains('show') || $('popLayer').classList.contains('show'))) e.preventDefault()
     if(e.code === 'Space') pressUp()
     if(e.code === 'ArrowLeft' || e.code === 'KeyA') keys.l = false
     else if(e.code === 'ArrowRight' || e.code === 'KeyD') keys.r = false
