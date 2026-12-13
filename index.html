@@ -2,6 +2,14 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="bb-version" content="1.1">
+<script>
+// cache buster: re-check this page with the server; if it now carries another version, reload it as ?v=<that version>
+if(/^https?:/.test(location.protocol)) fetch(location.href, {cache: 'no-cache'}).then(r => r.ok ? r.text() : '').then(t => {
+    const got = (t.match(/name="bb-version" content="([^"]+)"/) || [])[1], u = new URL(location.href)
+    if(got && got !== document.querySelector('meta[name="bb-version"]').content && u.searchParams.get('v') !== got){ u.searchParams.set('v', got); location.replace(u) }
+}).catch(() => {})
+</script>
 <script>
 window.dataLayer = window.dataLayer || [];
 function gtag(){ dataLayer.push(arguments); }
@@ -183,6 +191,8 @@ window.bbTrack = function(name, params){
     .panel .seg button[data-d="hard"].on{ background:var(--red); color:#fff; }
     .dnote{ min-height:1.2em; font-size:16px; color:#8c98ad; margin:0 0 4px; }
     .hiline{ margin-top:10px; font-size:17px; font-weight:700; letter-spacing:2px; text-transform:uppercase; color:#8c98ad; }
+    .hiline .hiname{ display:block; color:#c3ccdb; font-size:16px; text-transform:none; letter-spacing:1px; }
+    .hiline .hiname:empty{ display:none; }
     .hiline b{ color:var(--amber); font-family:'Bungee',Impact,sans-serif; font-weight:400; letter-spacing:1px; margin-left:6px; }
     .corner{ position:fixed; top:max(24px,env(safe-area-inset-top)); right:max(28px,env(safe-area-inset-right)); display:flex; gap:8px; z-index:11; }
     .corner button{ width:44px; height:44px; border-radius:12px; border:2px solid var(--edge); background:rgba(14,18,28,.85); color:#fff; font-size:20px; cursor:pointer; padding:0; transition:transform .08s,border-color .15s; }
@@ -283,6 +293,24 @@ window.bbTrack = function(name, params){
         .panel.lvsel .lvbtn.done .num::after{ font-size:13px; }
         .panel.lvsel .pager .range small{ display:none; }
         .panel.lvsel .gridtop{ justify-content:center; }
+    }
+    /* small screens hide the score line, so the saved name gets its own line under the level number */
+    .panel .lvbtn .nm{ display:none; color:#c3ccdb; font-size:12px; line-height:1.1; }
+    @media (max-width:640px), (max-height:520px){
+        .panel.lvsel .lvbtn .nm{ display:block; flex:none; }
+        .panel.lvsel .lvbtn{ align-items:center; line-height:1.1; }
+        .panel.lvsel .lvbtn .stk{ position:static; order:-1; font-size:11px; line-height:1; flex:none; }   /* in the flow, so they never sit on the number */
+        .panel.lvsel .lvbtn .tur{ right:auto; left:5px; bottom:auto; top:3px; font-size:11px; }
+    }
+    @media (max-height:520px){   /* short landscape: number + name on the left, stars on the right */
+        .panel.lvsel .lvbtn{ align-items:flex-start; padding:1px 8px; }
+        .panel.lvsel .lvbtn .ln{ display:none; }
+        .panel.lvsel .lvbtn .num, .panel.lvsel .lvbtn.locked .num{ font-size:14px; line-height:1; }
+        .panel.lvsel .lvbtn.done .num::after{ font-size:11px; }
+        .panel.lvsel .lvbtn .nm{ font-size:11px; line-height:1; max-width:calc(100% - 44px); }
+        .panel.lvsel .lvbtn .stk{ position:absolute; top:50%; right:8px; transform:translateY(-50%); }
+        .panel.lvsel .lvbtn .tur{ display:none; }
+        .panel.lvsel .lvbtn.next::before{ display:none; }
     }
     body:has(.panel.lvsel) .corner{ display:none !important; }   /* corner buttons would cover the Best score */
     /* ---------- title screen on short windows ---------- */
@@ -454,7 +482,7 @@ window.bbTrack = function(name, params){
 'use strict'
 
 /* =====================================================================
-   BLAST BREAKER   (v1.0)
+   BLAST BREAKER   (v1.1)
    - Every tunable number lives in CFG (below).
    - File map: CFG -> helpers -> audio -> sprites/pills -> state -> progress/
      trophies -> intro cards -> physics/scoring -> bricks & levels -> balls ->
@@ -491,7 +519,7 @@ const CFG = {
     basePoints: 10,                            // points per HP of a brick before modifiers
     steelHp: 4,                                // steel is scored as this many HP
     comboStep: 0.20, comboCap: 50,             // +20% per brick hit without touching the paddle, max +1000% (50 hits)
-    levelBonusPerLevel: 100, levelBonusPerLife: 250,
+    levelBonusPerLevel: 100, levelBonusPerLife: 500,
     menuLevels: 20,                            // level buttons per page in the select menu
 
     /* ---------- LEVEL INTRODUCTIONS ----------
@@ -555,8 +583,13 @@ const CFG = {
     wormCooldown: 0.3,                         // seconds before a ball can use a wormhole again
     wormGap: 3,                                // minimum distance (cells) between wormholes
 
+    /* ---------- slow ball recovery ---------- */
+    slowFloor: 2 / 3,                          // share of the Easy level-1 start speed; a slower ball (slow pills not counted) starts recovering
+    slowRecoverSec: 5,                         // ...and climbs back to the current level's start speed over this long
+
     /* ---------- black holes ---------- */
-    idleBhSec: 30,                             // no breakable brick or paddle hit for this long: a black hole drifts in
+    idleBhSec: 20,                             // no breakable brick or paddle hit for this long: a black hole drifts in
+    idleWarnAt: 10,                            // the "Black hole in N" countdown appears after this many idle seconds
     driftBhSpeed: 140,                         // drifting hole speed (px/s), crosses left to right
     driftFirst: 5,                             // Event Horizon level: first drifter, seconds after the launch-ready state (level start / lost ball), launched or not
     /* CHAOS MODE (reward for all trophies): a black and a white hole roam the screen, and pills drop more often */
@@ -1090,6 +1123,7 @@ let diff = 'medium', unlockedBy = {}, lvScores = {}, totals = {}, lastName = '',
 let hi = 0                   // total best for the current difficulty
 const store = (k, v) => { try { localStorage.setItem(k, v) } catch(e){} }
 const syncHi = () => { hi = (totals[diff] && totals[diff].score) || 0 }
+const hiName = () => (hi && totals[diff] && totals[diff].name) || ''     // who holds the high score
 try {
     diff = localStorage.getItem('bb_diff') || 'medium'          // remember the last chosen difficulty
     unlockedBy = JSON.parse(localStorage.getItem('bb_unlockedBy') || 'null') || {}
@@ -1153,7 +1187,7 @@ const ACH = [
     {id: 'ricochet',    icon: '↩️', name: 'Ricochet',         desc: 'Destroy a turret with a green bolt (its own or the other turret\'s)'},
     {id: 'frozen',      icon: '🥶', name: 'Cold Shoulder',    desc: 'Get frozen by a turret bolt'},
     {id: 'castle',      icon: '🏰', name: 'Siege Breaker',    desc: 'Clear the Castle'},
-    {id: 'lvl20',       icon: '🌀', name: 'Event Horizon',    desc: 'Clear level 20 without losing a ball'},
+    {id: 'lvl20',       icon: '🌀', name: 'Event Horizon',    desc: 'Clear any Event Horizon level (20, 40, 60…) without losing a life'},
     {id: 'hard10',      icon: '🥵', name: 'Hard Boiled',      desc: 'Clear level 10 on Hard'},
     {id: 'wreckball',   icon: '🏗️', name: 'Wrecking Ball',    desc: 'Destroy 20 bricks with an XXL osmium ball (all time)', prog: () => [stats.osmium, 20]},
     {id: 'trick',       icon: '🎯', name: 'Trick Shot',       desc: 'Hit one of the last 3 bricks after bouncing off 3 or more surfaces (walls, ceiling, steel bricks; not the paddle or shield)'},
@@ -1227,6 +1261,9 @@ function lessersOf(id){ for(const c of CHAINS){ const i = c.indexOf(id); if(i >=
     let ch = false
     for(const c of CHAINS){ let top = -1; c.forEach((id, i) => { if(ach[id]) top = i }); for(let i = 0; i < top; i++) if(!ach[c[i]]){ ach[c[i]] = Date.now(); ch = true } }
     if(ch) store('bb_ach', JSON.stringify(ach))
+}
+{   // Event Horizon levels cleared before this trophy covered all of them (every 20th level has stars once cleared)
+    if(!ach.lvl20 && Object.keys(lvStars).some(k => +k.split(':')[1] % 20 === 0 && lvStars[k] === 3)){ ach.lvl20 = Date.now(); store('bb_ach', JSON.stringify(ach)) }
 }
 const trophyCount = () => ACH.filter(a => ach[a.id]).length
 const chaosOpen = () => trophyCount() >= CFG.chaos.need
@@ -2073,7 +2110,7 @@ function explode(b, combo, turret){   // turret = a destroyed tower using the sa
 /* ------------------------------- balls ------------------------------- */
 // new ball; size follows the size pills. Per-ball state: spdK = trample slow, bhK = black-hole speed change, drain = trample power drain, whCool = wormhole cooldown
 function newBall(x, y, vx, vy){
-    return {x, y, vx, vy, px: x, py: y, r: CFG.ballR * mult('size'), stuck: false, offset: 0, combo: 0, trail: [], dead: false, spdK: 1, tramT: 0, whCool: 0, grow: 0, bhFree: 0, drain: 0, drainT: 0, bhK: 1, heldT: 0, surf: 0}
+    return {x, y, vx, vy, px: x, py: y, r: CFG.ballR * mult('size'), stuck: false, offset: 0, combo: 0, trail: [], dead: false, spdK: 1, tramT: 0, whCool: 0, grow: 0, bhFree: 0, drain: 0, drainT: 0, bhK: 1, heldT: 0, surf: 0, rec: null}
 }
 // glues a docked ball on top of the paddle at its offset
 function dock(b){
@@ -2106,7 +2143,7 @@ function releaseStuck(first){
     for(const b of balls){
         if(!b.stuck) continue
         b.stuck = false; b.heldT = 0; any = true
-        const s = targetSpeed()
+        const s = targetSpeed() * b.bhK              // a caught ball leaves at the speed it arrived with
         if(first){                                   // opening launch: 15 degrees right of vertical
             const a = 15 * Math.PI / 180
             b.vx = s * Math.sin(a); b.vy = -s * Math.cos(a)
@@ -2169,12 +2206,12 @@ function multiBall(){
     for(const b of balls.slice()){
         if(balls.length >= CFG.maxBalls) break
         let vx = b.vx, vy = b.vy
-        if(b.stuck){ const s = targetSpeed(); vx = s * 0.5; vy = -s * 0.866 }
+        if(b.stuck){ const s = targetSpeed() * b.bhK; vx = s * 0.5; vy = -s * 0.866 }
         for(const deg of [15, -15]){
             if(balls.length >= CFG.maxBalls) break
             const a = deg * Math.PI / 180
             const nb = newBall(b.x, b.y, vx * Math.cos(a) - vy * Math.sin(a), vx * Math.sin(a) + vy * Math.cos(a))
-            nb.bhK = b.stuck ? 1 : b.bhK
+            nb.bhK = b.bhK
             limitAngle(nb)
             balls.push(nb)
         }
@@ -2399,6 +2436,26 @@ function pushBall(b, dt){
         if(lim !== sp){ b.vx *= lim / sp; b.vy *= lim / sp }
         b.bhK = lim / nominal
     }
+    return inField
+}
+/* A ball can leave a hole (often one that is fading out) almost at a crawl and would stay that way. Below the floor it ramps
+   back up to the level start speed. Runs only outside hole fields, so a normal slow-down and swing-back is left alone. */
+function recoverSlow(b, dt){
+    const slow = Math.min(1, mult('speed'))                  // slow pills are not counted
+    const sp = Math.hypot(b.vx, b.vy), own = sp / slow
+    const goal = CFG.ballSpeed * DIFFS[diff].ball * levelSpeedMult()
+    if(!b.rec){
+        if(own >= CFG.ballSpeed * DIFFS.easy.ball * CFG.slowFloor) return
+        b.rec = {t: 0, from: own}
+    }
+    b.rec.t += dt
+    const k = Math.min(1, b.rec.t / CFG.slowRecoverSec)
+    const want = Math.min((b.rec.from + (goal - b.rec.from) * k) * slow, CFG.maxSpeed)
+    if(want > sp){                                           // only ever speeds the ball up
+        if(sp > 0){ b.vx *= want / sp; b.vy *= want / sp } else b.vy = -want
+        b.bhK = want / (targetSpeed() * b.spdK)
+    }
+    if(k >= 1 || own >= goal) b.rec = null
 }
 // one physics tick for a ball, split into sub-steps so fast balls cannot tunnel through bricks
 function stepBall(b, dt){
@@ -2410,8 +2467,9 @@ function stepBall(b, dt){
         if(b.whCool > 0) b.whCool -= sdt
         if(b.bhFree > 0) b.bhFree -= sdt
         if(b.drain > 0 && (b.drainT -= sdt) <= 0){ b.drain = 0; b.drainT = 0 }      // power refills after a second with no brick hits
-        if(bholes.length && b.bhFree <= 0) pullBall(b, sdt)
-        if(wholes.length) pushBall(b, sdt)
+        const inBh = bholes.length && b.bhFree <= 0 && pullBall(b, sdt)
+        const inWh = wholes.length && pushBall(b, sdt)
+        if(!inBh && !inWh) recoverSlow(b, sdt)
         b.px = b.x; b.py = b.y
         b.x += b.vx * sdt; b.y += b.vy * sdt
         // walls + ceiling
@@ -2932,9 +2990,9 @@ function applyEffects(resetBh){
     const r = CFG.ballR * mult('size'), spd = targetSpeed()
     for(const b of balls){
         b.r = r
+        if(resetBh) b.bhK = 1                        // docked balls too, so a speed pill also wipes the speed they are holding
         if(b.stuck) dock(b)
         else {
-            if(resetBh) b.bhK = 1
             const cur = Math.hypot(b.vx, b.vy) || 1, tg = spd * b.spdK * b.bhK
             b.vx *= tg / cur; b.vy *= tg / cur
         }
@@ -3326,7 +3384,7 @@ function showMenu(){ mpEnd(); clearRun()                  // TITLE SCREEN (leavi
     const nl = nextLevelFor(), cont = nl > 1
     let h = '<div class="tagline">Smash Bricks. Bend Physics.</div>'
     h += diffSeg() + '<div class="dnote">' + DNOTE[diff] + '</div>'
-    h += '<div class="hiline">high score<b>' + fmt(hi) + '</b></div>'
+    h += '<div class="hiline">high score<b>' + fmt(hi) + '</b><span class="hiname">' + esc(hiName()) + '</span></div>'
     h += '<div class="meta" id="meta">⭐ <b>' + starTotal() + '</b> &nbsp;·&nbsp; 🏆 <b>' + trophyCount() + '/' + ACH.length + '</b></div>'
     h += chaosToggle()
     panel('', '', h, [
@@ -3341,8 +3399,8 @@ function showMenu(){ mpEnd(); clearRun()                  // TITLE SCREEN (leavi
     for(const pair of [[kids[2], kids[3]]]){
         const row = document.createElement('div'); row.className = 'sec'; pair.forEach(k => row.appendChild(k)); bx.appendChild(row)
     }
-    const ver = document.createElement('div'); ver.className = 'ver'; ver.title = 'Blast Breaker v1.0'
-    ver.innerHTML = '<span>Blast Breaker v1.0</span><span>·</span><span>© 2026</span><span>·</span><a href="mailto:6figurelogic@gmail.com?subject=Blast%20Breaker%20feedback" target="_blank" rel="noopener" id="fbLink">Feedback</a>'
+    const ver = document.createElement('div'); ver.className = 'ver'; ver.title = 'Blast Breaker v1.1'
+    ver.innerHTML = '<span>Blast Breaker v1.1</span><span>·</span><span>© 2026</span><span>·</span><a href="mailto:6figurelogic@gmail.com?subject=Blast%20Breaker%20feedback" target="_blank" rel="noopener" id="fbLink">Feedback</a>'
     $('pBtns').after(ver)
     $('fbLink').addEventListener('click', () => trk('feedback_click'))
     wireChaos()
@@ -3352,6 +3410,7 @@ function showMenu(){ mpEnd(); clearRun()                  // TITLE SCREEN (leavi
         $('pBody').querySelectorAll('.seg button').forEach(x => x.classList.toggle('on', x === el))     // update in place: the panel and the floating logo are never rebuilt
         $('pBody').querySelector('.dnote').textContent = DNOTE[diff]
         $('pBody').querySelector('.hiline b').textContent = fmt(hi)
+        $('pBody').querySelector('.hiname').textContent = hiName()
         $('meta').innerHTML = '⭐ <b>' + starTotal() + '</b> &nbsp;·&nbsp; 🏆 <b>' + trophyCount() + '/' + ACH.length + '</b>'      // stars are per difficulty
         const n = nextLevelFor(); $('ctaBtn').innerHTML = n > 1 ? '▶ Continue · Lv ' + n : '▶ Play'
     }))
@@ -3569,7 +3628,7 @@ function showLevelSelect(keepPage){
     for(let i = first; i <= last; i++){
         const open = i <= unl(), rec = lvScores[diff + ':' + i], done = open && i < unl()
         h += '<button class="lvbtn' + (open ? '' : ' locked') + (done ? ' done' : '') + (open && i === nl ? ' next' : '') + '" data-l="' + i + '"' + (open ? '' : ' disabled') + '>'
-        if(open) h += '<span class="num">' + i + '</span><span class="ln">' + patternFor(i).name + '</span><span class="sc"><b>' + (rec ? fmt(rec.score) : '—') + '</b>' + (rec && rec.name ? '<i class="dot">•</i><em>' + esc(rec.name) + '</em>' : '') + '</span>' + stk(i) + (patternFor(i).guards ? '<span class="tur" title="Turrets">👽</span>' : '')
+        if(open) h += '<span class="num">' + i + '</span><span class="ln">' + patternFor(i).name + '</span><span class="sc"><b>' + (rec ? fmt(rec.score) : '—') + '</b>' + (rec && rec.name ? '<i class="dot">•</i><em>' + esc(rec.name) + '</em>' : '') + '</span>' + (rec && rec.name ? '<span class="nm">' + esc(rec.name) + '</span>' : '') + stk(i) + (patternFor(i).guards ? '<span class="tur" title="Turrets">👽</span>' : '')
         else h += '<span class="num">🔒</span><span class="ln">Locked</span><span class="sc">&nbsp;</span>'
         h += '</button>'
     }
@@ -3790,7 +3849,7 @@ function levelAch(){                                  // trophies decided at the
     if(level === 1) unlockAch('first_clear')
     if(lv.lost === 0 && lv.ballsLost === 0) unlockAch('flawless')
     if(nm === 'Castle') unlockAch('castle')
-    if(level === 20 && lv.ballsLost === 0) unlockAch('lvl20')
+    if(patternFor(level).drift && lv.lost === 0) unlockAch('lvl20')
     if(level === 10 && diff === 'hard') unlockAch('hard10')
 }
 function starsFor(){                                   // 1-3 stars from lives lost this level
@@ -4798,7 +4857,7 @@ function drawStormHint(){
     if(bricksLeft > 0 && bricksLeft < CFG.endgameBricks) list.push(['Lightning in ' + Math.max(0, CFG.endgameBounces - bounces) + ' bounces', '#d6e4ff'])
     if(ironCharge > 0) list.push(['Iron charge ' + ironCharge + '/' + CFG.ironHits, '#aab8d8'])
     const left = CFG.idleBhSec - idleT
-    if(level >= CFG.unlock.blackHole && left <= 20 && left > 0 && balls.some(b => !b.stuck)) list.push(['Black hole in ' + Math.ceil(left), '#d9b8ff'])
+    if(level >= CFG.unlock.blackHole && idleT >= CFG.idleWarnAt && left > 0 && balls.some(b => !b.stuck)) list.push(['Black hole in ' + Math.ceil(left), '#d9b8ff'])
     if(!list.length) return
 
     if(MOB){
