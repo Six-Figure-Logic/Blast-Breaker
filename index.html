@@ -2710,6 +2710,8 @@ function stunGuard(gd, dur){                                                   /
 function killGuard(gd){                                                    // ricochet: the tower is destroyed for good (nothing else kills one)
     gd.live = false; gd.dead = true; gd.stun = 0
     gd.booms = 2; gd.boomT = 0.33                                          // 3 blasts in all: one now, two more 0.33s apart
+    addScore(5000)                                                         // flat turret reward: no paddle, combo or score multipliers
+    floater(gd.x, gd.y + 30, '+5,000', '#ffd23f', 26)
     turretBlast(gd, 0)
 }
 function turretBlast(gd, dc){                                              // a TNT blast just above the top row, dc columns left/right of the tower's centre
