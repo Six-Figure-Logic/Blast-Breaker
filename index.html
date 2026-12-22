@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="bb-version" content="1.3">
+<meta name="bb-version" content="1.4">
 <script>
 // cache buster: re-check this page with the server; if it now carries another version, reload it as ?v=<that version>
 if(/^https?:/.test(location.protocol)) fetch(location.href, {cache: 'no-cache'}).then(r => r.ok ? r.text() : '').then(t => {
@@ -497,7 +497,7 @@ window.bbTrack = function(name, params){
 'use strict'
 
 /* =====================================================================
-   BLAST BREAKER   (v1.3)
+   BLAST BREAKER   (v1.4)
    - Every tunable number lives in CFG (below).
    - File map: CFG -> helpers -> audio -> sprites/pills -> state -> progress/
      trophies -> intro cards -> physics/scoring -> bricks & levels -> balls ->
@@ -532,7 +532,7 @@ const CFG = {
     /* ---------- lives & scoring ---------- */
     lives: 3, extraLifeEvery: 20000,
     basePoints: 10,                            // points per HP of a brick before modifiers
-    steelHp: 10,                                // steel is scored as this many HP
+    steelHp: 4,                                // steel is scored as this many HP
     comboStep: 0.20, comboCap: 50,             // +20% per brick hit without touching the paddle, max +1000% (50 hits)
     levelBonusPerLevel: 100, levelBonusPerLife: 500,
     menuLevels: 20,                            // level buttons per page in the select menu
@@ -563,7 +563,7 @@ const CFG = {
     pillW: 68, pillH: 34,                      // pill sprite size
     pillChance: 0.20, pillChanceMin: 0.12,     // drop chance per destroyed brick (falls with level to the min)
     fireDropChance: 0.05,
-    pillFallMin: 100, pillFallMax: 300,        // fall speed range (px/s)
+    pillFallMin: 120, pillFallMax: 250,        // fall speed range (px/s)
     maxPillsOnScreen: 10,
     effectSec: 12, fadeSec: 1, effectCapSec: 60,   // each pickup adds 12s (cap 60s); effects fade over the last 1s
     maxStack: 3,                               // size / speed / paddle / mass pills stack up to +-3
@@ -1162,7 +1162,8 @@ let run = {bestCombo: 0, bricks: 0}
 let lv = {bricks: 0, tnt: 0, best: 0}
 
 /* ------------------------- progress: stats, stars, trophies ------------------------- */
-let stats = {bricks: 0, pills: 0, tnt: 0, levels: 0, games: 0, stuns: 0, eaten: 0, foam: 0, osmium: 0, maxDmg: 0, steel: 0, dust: 0}
+let stats = {bricks: 0, pills: 0, tnt: 0, levels: 0, games: 0, stuns: 0, eaten: 0, foam: 0, osmium: 0, maxDmg: 0, steel: 0, dust: 0,
+    bestCombo: 0, bestRally: 0, bestTnt: 0, bestBalls: 0, bestScore: 0, bestBounce: 0}     // personal bests (any run): the x/y shown on trophies that need a value reached in one run, level or combo
 let ach = {}, lvStars = {}, tipsSeen = {}
 try {
     Object.assign(stats, JSON.parse(localStorage.getItem('bb_stats') || '{}'))
@@ -1183,6 +1184,12 @@ try {
     if(ach.levels_200 && !ach.levels_100) ach.levels_100 = ach.levels_200; delete ach.levels_200      // Legend now needs 100 levels
     stats.levels = Object.keys(lvStars).length      // 'levels cleared' = distinct level + difficulty clears (repeats never counted)
 } catch(e){}
+let bestSaveT = 0
+function best(key, v){            // raises a personal best; saved a moment later so a climbing combo does not write storage every hit
+    if(MP || !(v > (stats[key] || 0))) return
+    stats[key] = Math.floor(v)
+    if(!bestSaveT) bestSaveT = setTimeout(() => { bestSaveT = 0; saveStats() }, 2000)
+}
 const saveStats = () => { if(!MP) store('bb_stats', JSON.stringify(stats)) }
 const starsOf = n => lvStars[lvKey(n)] || 0
 const starTotal = () => { let t = 0; for(const k in lvStars) if(k.startsWith(diff + ':')) t += lvStars[k]; return t }
@@ -1190,12 +1197,12 @@ const buzzPhone = ms => { try { if(lastPointerType === 'touch' && navigator.vibr
 
 const ACH = [
     {id: 'first_clear', icon: '🎉', name: 'Demolition Day',   desc: 'Clear level 1'},
-    {id: 'combo20',     icon: '🔥', name: 'Heating Up',       desc: 'Reach a 20-hit combo'},
-    {id: 'combo50',     icon: '☄️', name: 'On Fire',          desc: 'Reach a 50-hit combo'},
-    {id: 'combo100',    icon: '🌋', name: 'Unstoppable',      desc: 'Reach a 100-hit combo'},
+    {id: 'combo20',     icon: '🔥', name: 'Heating Up',       desc: 'Reach a 20-hit combo', prog: () => [stats.bestCombo, 20]},
+    {id: 'combo50',     icon: '☄️', name: 'On Fire',          desc: 'Reach a 50-hit combo', prog: () => [stats.bestCombo, 50]},
+    {id: 'combo100',    icon: '🌋', name: 'Unstoppable',      desc: 'Reach a 100-hit combo', prog: () => [stats.bestCombo, 100]},
     {id: 'flawless',    icon: '💎', name: 'Flawless',         desc: 'Clear a level without losing a single ball, multi-ball included'},
-    {id: 'pyro',        icon: '🧨', name: 'Pyromaniac',       desc: 'Detonate 20 TNT bricks in one level'},
-    {id: 'pinball',     icon: '🧙‍♂️', name: 'Pinball Wizard',   desc: 'Have 10 balls in play at once'},
+    {id: 'pyro',        icon: '🧨', name: 'Pyromaniac',       desc: 'Detonate 20 TNT bricks in one level', prog: () => [stats.bestTnt, 20]},
+    {id: 'pinball',     icon: '🧙‍♂️', name: 'Pinball Wizard',   desc: 'Have 10 balls in play at once', prog: () => [stats.bestBalls, 10]},
     {id: 'steel',       icon: '⚙️', name: 'Steel Breaker',    desc: 'Smash 5 steel bricks with full 10-power beams (all time)', prog: () => [stats.steel, 5]},
     {id: 'ironstrike',  icon: '🔩', name: 'Iron Strike',      desc: 'Call down lightning by hammering steel with an iron ball'},
     {id: 'hungry',      icon: '🕳️', name: 'Galactic Devourer', desc: 'Watch black holes eat 50 pills (all time)', prog: () => [stats.eaten, 50]},
@@ -1208,18 +1215,20 @@ const ACH = [
     {id: 'hard10',      icon: '🥵', name: 'Hard Boiled',      desc: 'Clear level 10 on Hard'},
     {id: 'wreckball',   icon: '🏗️', name: 'Wrecking Ball',    desc: 'Destroy 20 bricks with an XXL osmium ball (all time)', prog: () => [stats.osmium, 20]},
     {id: 'trick',       icon: '🎯', name: 'Trick Shot',       desc: 'Hit one of the last 3 bricks after bouncing off 3 or more surfaces (walls, ceiling, steel bricks; not the paddle or shield)'},
-    {id: 'rally',       icon: '🏓', name: 'Long Rally',       desc: 'Hit the paddle 100 times in a row without losing a ball'},
-    {id: 'millionaire', icon: '💰', name: 'Millionaire',    desc: 'Score 1,000,000 in a single run'},
-    {id: 'sixfig',      icon: '💯', name: 'Six-Figure Club',  desc: 'Score 100,000 in a single run'},
+    {id: 'rally',       icon: '🏓', name: 'Long Rally',       desc: 'Hit the paddle 100 times in a row without losing a ball', prog: () => [stats.bestRally, 100]},
+    {id: 'millionaire', icon: '💰', name: 'Millionaire',    desc: 'Score 1,000,000 in a single run', prog: () => [stats.bestScore, 1000000]},
+    {id: 'sixfig',      icon: '💯', name: 'Six-Figure Club',  desc: 'Score 100,000 in a single run', prog: () => [stats.bestScore, 100000]},
     {id: 'wrecker',     icon: '🧱', name: 'Wrecking Crew',    desc: 'Break 10,000 bricks (all time)', prog: () => [stats.bricks, 10000]},
-    {id: 'survivor',    icon: '🛟', name: 'Survivor',         desc: 'Bounce long enough to earn the endgame lightning strike (100 bounces)'},
+    {id: 'survivor',    icon: '🛟', name: 'Survivor',         desc: 'Bounce long enough to earn the endgame lightning strike (100 bounces)', prog: () => [stats.bestBounce, 100]},
     {id: 'popper',      icon: '💊', name: 'Pill Popper',      desc: 'Collect 2,000 pills (all time)', prog: () => [stats.pills, 2000]}
 ]
 /* tiered trophies: each tier is its own trophy. stat = a key in `stats` (all time, with progress bar) or a per-run value fed to statAch() */
 const TIERS = {}
+const BEST_KEY = {combo: 'bestCombo', balls: 'bestBalls', lvtnt: 'bestTnt'}      // per-run values: their tiers show the personal best
 function tier(stat, at, icon, name, desc){
     const a = {id: stat + '_' + at, icon, name, desc, stat, at}
-    if(stat in stats) a.prog = () => [Math.floor(stats[stat]), at]
+    const sk = BEST_KEY[stat] || stat
+    if(sk in stats) a.prog = () => [Math.floor(stats[sk]), at]
     ACH.push(a); (TIERS[stat] = TIERS[stat] || []).push(a)
 }
 function statAch(s, v){ const t = TIERS[s]; if(t) for(const a of t) if(v >= a.at && !ach[a.id]) unlockAch(a.id) }
@@ -1233,8 +1242,8 @@ tier('osmium', 50, '🏗️', 'Heavy Metal', 'Destroy 50 bricks with an XXL osmi
 for(const [n, nm] of [[500, 'Singularity']]) tier('eaten', n, '🔘', nm, 'Watch black holes eat ' + n + ' pills (all time)')
 for(const [n, nm] of [[10, 'Rookie'], [50, 'Veteran'], [100, 'Legend']]) tier('levels', n, '🏁', nm, 'Clear ' + n + ' levels (all time)')
 for(const [n, nm] of [[10, 'Static Shock'], [50, 'Power Cut'], [200, 'Blackout']]) tier('stuns', n, '⚡', nm, 'Stun a turret ' + n + ' times (all time)')
-tier('lvtnt', 50, '💣', 'Demolition Man', 'Detonate 50 TNT bricks in one level')
-tier('lvtnt', 70, '☢️', 'Ground Zero', 'Detonate 70 TNT bricks in one level')
+tier('lvtnt', 40, '💣', 'Demolition Man', 'Detonate 40 TNT bricks in one level')
+tier('lvtnt', 60, '☢️', 'Ground Zero', 'Detonate 60 TNT bricks in one level')
 for(const n of [10, 20, 50, 100]) tier('maxDmg', n, '💥', 'Damage ×' + n, 'Hit for ×' + n + ' damage')
 /* trophy categories: display order (ids in order within each group) */
 const TCATS = [
@@ -1242,7 +1251,7 @@ const TCATS = [
     ['Combos', ['combo20', 'combo50', 'combo100', 'combo_200']],
     ['Balls in play', ['balls_5', 'pinball', 'balls_20', 'balls_36']],
     ['Bricks', ['bricks_100', 'bricks_1000', 'wrecker', 'bricks_100000']],
-    ['TNT', ['pyro', 'lvtnt_50', 'lvtnt_70']],
+    ['TNT', ['pyro', 'lvtnt_40', 'lvtnt_60']],
     ['Pills', ['pills_50', 'pills_500', 'popper', 'pills_5000']],
     ['Black holes', ['spat', 'hungry', 'eaten_500']],
     ['Ball materials', ['foam_50', 'wreckball', 'osmium_50']],
@@ -1266,7 +1275,7 @@ const CHAINS = [
     ['combo20', 'combo50', 'combo100', 'combo_200'],
     ['balls_5', 'pinball', 'balls_20', 'balls_36'],
     ['bricks_100', 'bricks_1000', 'wrecker', 'bricks_100000'],
-    ['pyro', 'lvtnt_50', 'lvtnt_70'],
+    ['pyro', 'lvtnt_40', 'lvtnt_60'],
     ['pills_50', 'pills_500', 'popper', 'pills_5000'],
     ['hungry', 'eaten_500'],
     ['wreckball', 'osmium_50'],
@@ -1320,6 +1329,18 @@ function nextToast(){
 }
 let achEver = {}                           // every trophy ever earned, kept apart from 'ach' so a trophy can only pop up once, ever
 try { achEver = JSON.parse(localStorage.getItem('bb_achEver') || '{}') || {} } catch(e){}
+{   // TNT tiers moved from 50 / 70 to 40 / 60: earned trophies carry over (a 70 earner also holds 40 and 60, a 50 earner holds 40)
+    let ch = false
+    for(const o of [ach, achEver]){
+        if(o.lvtnt_70){ o.lvtnt_60 = o.lvtnt_60 || o.lvtnt_70; o.lvtnt_40 = o.lvtnt_40 || o.lvtnt_70; delete o.lvtnt_70; ch = true }
+        if(o.lvtnt_50){ o.lvtnt_40 = o.lvtnt_40 || o.lvtnt_50; delete o.lvtnt_50; ch = true }
+    }
+    if(ch){ store('bb_ach', JSON.stringify(ach)); store('bb_achEver', JSON.stringify(achEver)) }
+}
+// players who already own a trophy are credited with at least its target, so the next tier does not start at 0
+for(const [key, list] of Object.entries({bestCombo: [['combo20', 20], ['combo50', 50], ['combo100', 100], ['combo_200', 200]], bestRally: [['rally', 100]], bestTnt: [['pyro', 20], ['lvtnt_40', 40], ['lvtnt_60', 60]],
+    bestBalls: [['pinball', 10], ['balls_5', 5], ['balls_20', 20], ['balls_36', 36]], bestScore: [['sixfig', 100000], ['millionaire', 1000000]], bestBounce: [['survivor', 100]]}))
+    for(const [id, v] of list) if((ach[id] || achEver[id]) && v > (stats[key] || 0)) stats[key] = v
 for(const k in ach) achEver[k] = 1
 function unlockAch(id){
     if(MP) return   // no trophies in multi-player
@@ -1437,7 +1458,7 @@ function comboHit(c){
     if(c >= 20) unlockAch('combo20')
     if(c >= 50) unlockAch('combo50')
     if(c >= 100) unlockAch('combo100')
-    statAch('combo', c)
+    statAch('combo', c); best('bestCombo', c)
 }
 
 /* ------------------------------ share ------------------------------ */
@@ -1553,7 +1574,7 @@ function scoreMult(){
 const comboMult = c => 1 + Math.min(c, CFG.comboCap) * CFG.comboStep   // combo bonus: +20% per hit, capped at CFG.comboCap hits
 
 function addScore(n){   // adds points, checks score trophies and awards an extra ball every CFG.extraLifeEvery
-    score += n
+    score += n; best('bestScore', score)
     if(score >= 100000) unlockAch('sixfig')
     if(score >= 1000000) unlockAch('millionaire')
     while(score >= nextLife){
@@ -2096,7 +2117,7 @@ function explode(b, combo, turret){   // turret = a destroyed tower using the sa
     if(!turret){
         lv.tnt++; stats.tnt++
         if(lv.tnt >= 20) unlockAch('pyro')
-        statAch('lvtnt', lv.tnt)
+        statAch('lvtnt', lv.tnt); best('bestTnt', lv.tnt)
     }
     const agg = {pts: 0, n: 0}
     const o = {combo, defer: true, agg, ox: cx, oy: cy}
@@ -2352,6 +2373,7 @@ function paddleBounce(b){
     b.spdK = 1; b.tramT = 0; b.drain = 0; b.drainT = 0
     padFlash = 0.14
     lv.hits++
+    best('bestRally', rally + 1)
     if(++rally >= 100) unlockAch('rally')
     idleT = 0; ironCharge = 0
     for(let i = 0; i < 3; i++) spark(b.x, padY, -Math.PI / 2 + rand(-1.2, 1.2), rand(80, 220), 0.25, '#bcd4ff')
@@ -2984,6 +3006,7 @@ function zap(b){
 // endgame lightning: with few bricks left, every CFG.endgameBounces bounces calls a free strike
 function countBounce(){
     if(state !== 'playing' || strikes.length || bricksLeft <= 0 || bricksLeft >= CFG.endgameBricks) return
+    best('bestBounce', bounces + 1)
     if(++bounces >= CFG.endgameBounces){
         bounces = 0
         unlockAch('survivor')
@@ -3418,8 +3441,8 @@ function showMenu(){ mpEnd(); clearRun()                  // TITLE SCREEN (leavi
     for(const pair of [[kids[2], kids[3]]]){
         const row = document.createElement('div'); row.className = 'sec'; pair.forEach(k => row.appendChild(k)); bx.appendChild(row)
     }
-    const ver = document.createElement('div'); ver.className = 'ver'; ver.title = 'Blast Breaker v1.3'
-    ver.innerHTML = '<span>Blast Breaker v1.3</span><span>·</span><span>© 2026</span><span>·</span><a href="mailto:6figurelogic@gmail.com?subject=Blast%20Breaker%20feedback" target="_blank" rel="noopener" id="fbLink">Feedback</a>'
+    const ver = document.createElement('div'); ver.className = 'ver'; ver.title = 'Blast Breaker v1.4'
+    ver.innerHTML = '<span>Blast Breaker v1.4</span><span>·</span><span>© 2026</span><span>·</span><a href="mailto:6figurelogic@gmail.com?subject=Blast%20Breaker%20feedback" target="_blank" rel="noopener" id="fbLink">Feedback</a>'
     $('pBtns').after(ver)
     $('fbLink').addEventListener('click', () => trk('feedback_click'))
     wireChaos()
@@ -3702,7 +3725,7 @@ function showTrophies(){
     for(const a of ACH){
         if(a.cat !== lastCat){ lastCat = a.cat; h += '<div class="h3" style="grid-column:1/-1;margin:10px 0 0">' + esc(lastCat || '') + '</div>' }
         const on = !!ach[a.id], pg = a.prog && !on ? a.prog() : null
-        h += '<div class="tro' + (on ? '' : ' lock') + '"><div class="ti">' + (on ? a.icon : '🔒') + '</div><div style="min-width:0;flex:1"><b>' + esc(a.name) + '</b><span class="d">' + esc(a.desc) + (pg ? ' · ' + Math.min(pg[0], pg[1]) + '/' + pg[1] : '') + '</span>' +
+        h += '<div class="tro' + (on ? '' : ' lock') + '"><div class="ti">' + (on ? a.icon : '🔒') + '</div><div style="min-width:0;flex:1"><b>' + esc(a.name) + '</b><span class="d">' + esc(a.desc) + (pg ? ' · ' + fmtN(Math.min(pg[0], pg[1])) + '/' + fmtN(pg[1]) : '') + '</span>' +
             (pg ? '<span class="pg"><i style="width:' + Math.round(100 * Math.min(1, pg[0] / pg[1])) + '%"></i></span>' : '') + '</div></div>'
     }
     h += '</div><div class="h3">Paddle styles · unlock with trophies, equip at level select</div><div class="skins view" id="skins">'
@@ -4090,7 +4113,7 @@ function update(dt){
     lv.maxBalls = Math.max(lv.maxBalls, balls.length)
     if(MP){ const q = MP.players[MP.cur]; if(balls.length > q.maxBalls) q.maxBalls = balls.length }
     if(lv.maxBalls >= 10) unlockAch('pinball')
-    statAch('balls', lv.maxBalls)
+    statAch('balls', lv.maxBalls); best('bestBalls', lv.maxBalls)
     if(state === 'playing' && balls.length === 0) loseLife()
 }
 
