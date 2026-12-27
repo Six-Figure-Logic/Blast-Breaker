@@ -1078,7 +1078,7 @@ const PILLS = {
     massDown:    {g: 'mass',   dir: -1, color: '#ff3b30', icon: '🪶',     name: 'Lighter ball',  w: 6, bad: true},
     sticky:      {k: 'sticky', color: '#c77dff', icon: '🧲',  name: 'Sticky paddle', w: 8, minLevel: CFG.unlock.sticky},
     fire:        {k: 'fire',   color: '#ff8a1f', icon: '🔥',  name: 'Fireball',      w: 8},
-    multi:       {k: 'multi',  color: '#ffd23f', icon: '🫧', name: 'Multi-ball',   w: 8},
+    multi:       {k: 'multi',  color: '#ffd23f', icon: '🟡3x', iconSize: 17, ink: '#ffd23f', name: 'Multi-ball',   w: 8},
     extra:       {k: 'extra',  color: '#3ddc5a', icon: '🟢+1', name: 'Extra ball',   w: 0},
     tntTouch:    {k: 'tnt',    color: '#2f7bff', icon: '🧨',  name: 'Demolition Squad',      w: 7},
     laser:       {k: 'laser',  color: '#c77dff', icon: '🔫',  name: 'Lasers',        w: 8, minLevel: CFG.unlock.laser},
@@ -1104,7 +1104,7 @@ function pillSprite(t){
     rr(g, 4.6, 4.6, CFG.pillW - 9.2, CFG.pillH - 9.2, 12.4)
     g.lineWidth = 1; g.strokeStyle = 'rgba(255,255,255,.85)'; g.stroke() // white hairline for contrast
     g.font = iconFont(t.iconSize || iconPx(t.icon, true)); g.textAlign = 'center'; g.textBaseline = 'middle'
-    g.fillStyle = '#fff'; g.fillText(t.icon, CFG.pillW / 2, CFG.pillH / 2 + 1)
+    g.fillStyle = t.ink || '#fff'; g.fillText(t.icon, CFG.pillW / 2, CFG.pillH / 2 + 1)
     return c
 }
 function buildSprites(){
@@ -1164,7 +1164,7 @@ let run = {bestCombo: 0, bricks: 0}
 let lv = {bricks: 0, tnt: 0, best: 0}
 
 /* ------------------------- progress: stats, stars, trophies ------------------------- */
-let stats = {bricks: 0, pills: 0, tnt: 0, levels: 0, games: 0, stuns: 0, eaten: 0, foam: 0, osmium: 0, maxDmg: 0, steel: 0, dust: 0, wanted: 0,
+let stats = {bricks: 0, pills: 0, tnt: 0, levels: 0, games: 0, stuns: 0, eaten: 0, foam: 0, osmium: 0, maxDmg: 0, steel: 0, dust: 0, geodesic: 0,
     bestCombo: 0, bestRally: 0, bestTnt: 0, bestBalls: 0, bestScore: 0, bestBounce: 0}     // personal bests (any run): the x/y shown on trophies that need a value reached in one run, level or combo
 let ach = {}, lvStars = {}, tipsSeen = {}
 try {
@@ -1206,6 +1206,7 @@ const ACH = [
     {id: 'pyro',        icon: '🧨', name: 'Pyromaniac',       desc: 'Detonate 20 TNT bricks in one level', prog: () => [stats.bestTnt, 20]},
     {id: 'pinball',     icon: '🧙‍♂️', name: 'Pinball Wizard',   desc: 'Have 10 balls in play at once', prog: () => [stats.bestBalls, 10]},
     {id: 'steel',       icon: '⚙️', name: 'Steel Breaker',    desc: 'Smash 5 steel bricks with full 10-power beams (all time)', prog: () => [stats.steel, 5]},
+    {id: 'fullstack',   icon: '📚', name: 'Full Stack',       desc: 'Max out a timed pill effect at 60 seconds'},
     {id: 'ironstrike',  icon: '🔩', name: 'Iron Strike',      desc: 'Call down lightning by hammering steel with an iron ball'},
     {id: 'hungry',      icon: '🕳️', name: 'Galactic Devourer', desc: 'Watch black holes eat 50 pills (all time)', prog: () => [stats.eaten, 50]},
     {id: 'spat',        icon: '☀️', name: 'Second Helping',   desc: 'Catch a pill spat out by a white hole'},
@@ -1223,8 +1224,8 @@ const ACH = [
     {id: 'wrecker',     icon: '🧱', name: 'Wrecking Crew',    desc: 'Break 10,000 bricks (all time)', prog: () => [stats.bricks, 10000]},
     {id: 'survivor',    icon: '🛟', name: 'Survivor',         desc: 'Bounce long enough to earn the endgame lightning strike (100 bounces)', prog: () => [stats.bestBounce, 100]},
     {id: 'rodeo',       icon: '🐎', name: 'Rodeo',            desc: 'Ride a 3x fast ball for 5 seconds without losing a life'},
-    {id: 'fishing',     icon: '🎣', name: 'Fishing',          desc: 'Stall for 20 seconds with a ball in play and make a black hole drift in'},
-    {id: 'wanted',      icon: '💫', name: 'Wanted',           desc: 'Break 3 bricks that sit above steel bricks with a curved laser shot (all time)', prog: () => [stats.wanted, 3]},
+    {id: 'cosmic',     icon: '🧿', name: 'Cosmic Intervention', desc: 'Stall for 20 seconds with a ball in play and make a black hole drift in'},
+    {id: 'geodesic',      icon: '💫', name: 'Geodesic',           desc: 'Break 3 bricks that sit above steel bricks with a curved laser shot (all time)', prog: () => [stats.geodesic, 3]},
     {id: 'popper',      icon: '💊', name: 'Pill Popper',      desc: 'Collect 2,000 pills (all time)', prog: () => [stats.pills, 2000]}
 ]
 /* tiered trophies: each tier is its own trophy. stat = a key in `stats` (all time, with progress bar) or a per-run value fed to statAch() */
@@ -1238,7 +1239,7 @@ function tier(stat, at, icon, name, desc){
 }
 function statAch(s, v){ const t = TIERS[s]; if(t) for(const a of t) if(v >= a.at && !ach[a.id]) unlockAch(a.id) }
 const fmtN = n => n.toLocaleString('en-US')
-for(const [n, nm] of [[100, 'Brick Breaker'], [1000, 'Demolisher'], [100000, 'Quarry Master']]) tier('bricks', n, '🧱', nm, 'Break ' + fmtN(n) + ' bricks (all time)')
+for(const [n, nm] of [[1000, 'Demolisher'], [100000, 'Quarry Master']]) tier('bricks', n, '🧱', nm, 'Break ' + fmtN(n) + ' bricks (all time)')
 for(const [n, nm] of [[50, 'Pill Taster'], [500, 'Pill Collector'], [5000, 'Pharmacist']]) tier('pills', n, '💊', nm, 'Collect ' + fmtN(n) + ' pills (all time)')
 for(const [n, nm] of [[200, 'Legendary']]) tier('combo', n, '👑', nm, 'Reach a ' + n + '-hit combo')
 for(const [n, nm] of [[5, 'Juggler'], [20, 'Ball Pit'], [36, 'Maximum Overload']]) tier('balls', n, n === 5 ? '🤹' : n === 20 ? '🫧' : '🎱', nm, 'Have ' + n + ' balls in play at once')
@@ -1251,15 +1252,15 @@ tier('lvtnt', 60, '☢️', 'Ground Zero', 'Detonate 60 TNT bricks in one level'
 for(const n of [20, 50, 100]) tier('maxDmg', n, '💥', 'Damage ×' + n, 'Hit for ×' + n + ' damage')
 /* trophy categories: display order (ids in order within each group) */
 const TCATS = [
-    ['Progress', ['first_clear', 'levels_10', 'levels_50', 'levels_100', 'lvl20', 'survivor', 'hard10', 'castle', 'flawless', 'rally', 'trick', 'sixfig', 'millionaire', 'rodeo']],
+    ['Progress', ['first_clear', 'levels_10', 'levels_50', 'levels_100', 'lvl20', 'rodeo', 'survivor', 'hard10', 'castle', 'flawless', 'rally', 'trick', 'sixfig', 'millionaire']],
     ['Combos', ['combo20', 'combo50', 'combo100', 'combo_200']],
     ['Balls in play', ['balls_5', 'pinball', 'balls_20', 'balls_36']],
-    ['Bricks', ['bricks_100', 'bricks_1000', 'wrecker', 'bricks_100000']],
+    ['Bricks', ['bricks_1000', 'wrecker', 'bricks_100000']],
     ['TNT', ['pyro', 'lvtnt_40', 'lvtnt_60']],
-    ['Pills', ['pills_50', 'pills_500', 'popper', 'pills_5000']],
-    ['Black holes', ['spat', 'hungry', 'fishing']],
+    ['Pills', ['pills_50', 'pills_500', 'popper', 'pills_5000', 'fullstack']],
+    ['Black holes', ['spat', 'hungry', 'cosmic']],
     ['Ball materials', ['foam_50', 'wreckball', 'osmium_50']],
-    ['Steel & beams', ['steel', 'ironstrike', 'wanted']],
+    ['Steel & beams', ['steel', 'ironstrike', 'geodesic']],
     ['Turrets', ['stuns_10', 'stuns_50', 'stuns_200', 'lights', 'ricochet', 'frozen']],
     ['Damage', ['maxDmg_20', 'maxDmg_50', 'maxDmg_100']]
 ]
@@ -1278,7 +1279,7 @@ const CHAINS = [
     ['first_clear', 'levels_10', 'levels_50', 'levels_100'],
     ['combo20', 'combo50', 'combo100', 'combo_200'],
     ['balls_5', 'pinball', 'balls_20', 'balls_36'],
-    ['bricks_100', 'bricks_1000', 'wrecker', 'bricks_100000'],
+    ['bricks_1000', 'wrecker', 'bricks_100000'],
     ['pyro', 'lvtnt_40', 'lvtnt_60'],
     ['pills_50', 'pills_500', 'popper', 'pills_5000'],
     ['wreckball', 'osmium_50'],
@@ -1507,7 +1508,11 @@ function netOf(g){ const e = effects[g]; return gt < e.until + CFG.fadeSec ? cla
 /* full strength for the whole timer, then a 1s ease back to default (the 13th second). Size, speed, paddle, damage and mass all follow it live. */
 function fadeK(g){ const e = effects[g]; return gt < e.until ? 1 : clamp(1 - (gt - e.until) / CFG.fadeSec, 0, 1) }
 const effNet = g => netOf(g) * fadeK(g)   // net stack scaled by the fade-out, so effects ease off smoothly
-const addTime = (until, k = 1) => Math.min(Math.max(until, gt) + CFG.effectSec * k, gt + CFG.effectCapSec)   // every pickup adds CFG.effectSec (12s), capped at effectCapSec
+const addTime = (until, k = 1) => {          // every pickup adds CFG.effectSec (12s), capped at effectCapSec
+    const cap = gt + CFG.effectCapSec, t = Math.max(until, gt) + CFG.effectSec * k
+    if(t >= cap) unlockAch('fullstack')
+    return Math.min(t, cap)
+}
 function mult(group){   // size/speed/paddle multiplier from the current stack (size: +33% / -20% per step)
     const net = effNet(group)
     if(group === 'size') return net >= 0 ? 1 + net * 0.33 : 1 + net * 0.2
@@ -2644,8 +2649,14 @@ function collect(p){
     if(t.g){
         const e = effects[t.g]
         const cur = gt < e.until + CFG.fadeSec ? e.net : 0
-        e.net = clamp(cur + t.dir, -CFG.maxStack, CFG.maxStack)
-        e.until = e.net === 0 ? 0 : addTime(e.until)   // time is added even when the stack is already maxed
+        if(cur === -t.dir){                  // 1 stack of the opposite: flip it, lasting 12s minus what was left
+            const swing = CFG.effectSec - Math.max(0, e.until - gt)
+            e.net = swing > 0 ? t.dir : swing < 0 ? cur : 0
+            e.until = e.net ? gt + Math.abs(swing) : 0
+        } else {
+            e.net = clamp(cur + t.dir, -CFG.maxStack, CFG.maxStack)
+            e.until = e.net === 0 ? 0 : addTime(e.until)   // time is added even when the stack is already maxed
+        }
     } else switch(t.k){
         case 'sticky': stickyUses += 3; break
         case 'fire': fireUntil = addTime(fireUntil, skin().id === 'inferno' ? 1.5 : 1); break
@@ -3169,7 +3180,7 @@ function updateLasers(dt){
             for(let k = 0; k < 4; k++) spark(l.x, l.y, rand(0, 6.283), rand(80, 240), 0.25, '#ff9bff')
             const above = !hit.steel && (() => { for(let rr_ = hit.r + 1; rr_ < rowsN; rr_++){ const q = grid[rr_][hit.c]; if(q && q.alive && q.steel) return true } return false })()   // steel somewhere below it in its column
             const killed = damageBrick(hit, CFG.laserDamage, {combo: 0, ox: l.x, oy: l.y + 20})
-            if(killed && above && !MP){ stats.wanted++; saveStats(); if(stats.wanted >= 3) unlockAch('wanted') }      // steel blocks straight shots, so only a bent single shot can reach a brick above steel; full 10-power beams are a different weapon
+            if(killed && above && !MP){ stats.geodesic++; saveStats(); if(stats.geodesic >= 3) unlockAch('geodesic') }      // steel blocks straight shots, so only a bent single shot can reach a brick above steel; full 10-power beams are a different weapon
             lasers.splice(i, 1)
         } else if(l.y < CFG.ceiling || l.y > H || l.x < 0 || l.x > W || l.age > 5) lasers.splice(i, 1)
     }
@@ -3781,7 +3792,7 @@ function showHelp(back){                    // back: where Back returns to (the 
             <li>⬅️➡️ Wide paddle &nbsp; ➡️⬅️ Narrow paddle</li>
             <li>  <span style="font-size: 24px;">🟡</span> Big ball &nbsp;   <span style="font-size: 12px;">🟡</span> Small ball</li>
             <li>🐢 Slow &nbsp; ☄️ Fast &nbsp; ⛏️ Heavy &nbsp; 🪶 Light</li>
-            <li>🧲 Sticky <span class="dim">(level ${CFG.unlock.sticky}+)</span> &nbsp; 🔥 Fireball &nbsp; 🫧 Multi-ball &nbsp; 🛡️ Safety net</li>
+            <li>🧲 Sticky <span class="dim">(level ${CFG.unlock.sticky}+)</span> &nbsp; 🔥 Fireball &nbsp; 🟡<b style="color:#ffd23f">3x</b> Multi-ball &nbsp; 🛡️ Safety net</li>
             <li>🧨 Demolition Squad: ball becomes a 💣 with 0 power. It arms bricks as TNT; hit armed TNT to detonate.</li>
             <li>⚡ Lightning &nbsp; 💰×2 Double points (stacks to ×8) &nbsp; 🔫 Lasers <span class="dim">(level ${CFG.unlock.laser}+)</span> &nbsp; 🟢+1 Extra ball (rare)</li>
             <li>🕳️ Black hole <span class="dim">(level ${CFG.unlock.blackHole}+)</span> &nbsp; ☀️ White hole <span class="dim">(level ${CFG.unlock.whiteHole}+)</span></li></ul>`],
@@ -4052,7 +4063,7 @@ function update(dt){
     gt += dt
     if(state === 'playing') lv.time += dt
     updateChaos()
-    if(state === 'playing' && balls.some(b => !b.stuck) && (idleT += dt) >= CFG.idleBhSec && level >= CFG.unlock.blackHole){ idleT = 0; driftBlackHole(); unlockAch('fishing') }   // stalled? after CFG.idleBhSec without a brick or paddle hit (from the black-hole level on) a black hole drifts in to shake the ball loose
+    if(state === 'playing' && balls.some(b => !b.stuck) && (idleT += dt) >= CFG.idleBhSec && level >= CFG.unlock.blackHole){ idleT = 0; driftBlackHole(); unlockAch('cosmic') }   // stalled? after CFG.idleBhSec without a brick or paddle hit (from the black-hole level on) a black hole drifts in to shake the ball loose
     if(patternFor(level).drift && !ov.classList.contains('show')){   // endless drifter: first one CFG.driftFirst after launch-ready (frozen behind intro cards), then 1.5s after the last one leaves
         if(bholes.some(h => h.vx && !h.chaos)) driftT = CFG.driftRespawn
         else if((driftT -= dt) <= 0) driftBlackHole(true)
@@ -4265,16 +4276,9 @@ function drawStickyField(g, x, y, w, h){
     g.strokeStyle = '#b45cff'; g.lineWidth = 4
     ring(2, 0.45); ring(5, 0.2); ring(8, 0.08)          // tight halo
     g.strokeStyle = '#f0b8ff'; g.lineWidth = 1.5
-    for(let i = 0; i < 3; i++){                         // rings contracting onto the paddle
-        const k = (t * 1.1 + i / 3) % 1
-        ring(12 * (1 - k), 0.8 * Math.sin(Math.PI * k))
-    }
-    g.fillStyle = '#ffd6fa'
-    const n = Math.max(3, Math.round(w / 14))
-    for(let i = 0; i < n; i++){                         // sparks sucked down into the top face
-        const k = (t * 1.5 + i * 0.618) % 1, sx = x + 8 + (i + 0.5) / n * (w - 16)
-        g.globalAlpha = k
-        g.fillRect(sx - 1, y - 6 - 22 * (1 - k) * (1 - k), 2, 2 + 5 * k)
+    for(let i = 0; i < 3; i++){                         // waves drawn in: faint far out, brighter and faster as they near the paddle
+        const k = (t * 0.35 + i / 3) % 1
+        ring(18 * (1 - k * k), 0.75 * k * Math.min(1, (1 - k) * 10))
     }
     g.restore()
 }
