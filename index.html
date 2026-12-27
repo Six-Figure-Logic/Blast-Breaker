@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="bb-version" content="1.4">
+<meta name="bb-version" content="1.5">
 <script>
 // cache buster: re-check this page with the server; if it now carries another version, reload it as ?v=<that version>
 if(/^https?:/.test(location.protocol)) fetch(location.href, {cache: 'no-cache'}).then(r => r.ok ? r.text() : '').then(t => {
@@ -407,7 +407,7 @@ window.bbTrack = function(name, params){
         display:flex; gap:12px; align-items:center; padding:11px 16px; border-radius:14px; background:rgba(12,17,28,.92); border:2px solid var(--cyan); color:#eaf2ff;
         box-shadow:0 10px 34px rgba(0,0,0,.6), 0 0 24px rgba(53,212,255,.25); opacity:0; transition:opacity .35s, transform .35s; font-size:20px; line-height:1.2; }
     #tip.show{ opacity:1; transform:translate(-50%,0); }
-    #tip .ic{ font-size:30px; flex:none; } #tip b{ color:var(--amber-hi); } #tip .lbl{ display:block; font-size:12px; font-weight:700; letter-spacing:2px; color:var(--cyan); text-transform:uppercase; }
+    #tip .ic{ font-size:30px; flex:none; } #tip b{ color:var(--amber-hi); }
     body:not(.playing) #tip{ opacity:0 !important; }
     .set .row{ display:flex; align-items:center; gap:14px; padding:10px 4px; border-bottom:1px solid rgba(255,255,255,.06); text-align:left; }
     .set .row:last-of-type{ border-bottom:0; }
@@ -466,7 +466,7 @@ window.bbTrack = function(name, params){
     .panel .btns .sec + .sec{ margin-top:2px; }
     @media (max-height:520px){ .ver, .meta{ display:none; } }
     @media (max-width:520px){ .toast b{ font-size:17px; } #tip{ font-size:18px; } }
-    @media (max-height:520px){ #tip{ font-size:16px; padding:7px 12px; bottom:15%; width:min(80vw,520px); } #tip .ic{ font-size:22px; } #tip .lbl{ display:none; } .toast{ padding:5px 12px 5px 6px; } .toast .ti{ width:34px; height:34px; font-size:22px; } .toast span.d{ display:none; } }
+    @media (max-height:520px){ #tip{ font-size:16px; padding:7px 12px; bottom:15%; width:min(80vw,520px); } #tip .ic{ font-size:22px; } .toast{ padding:5px 12px 5px 6px; } .toast .ti{ width:34px; height:34px; font-size:22px; } .toast span.d{ display:none; } }
 
     /* ---------- analytics consent + privacy policy ---------- */
 </style>
@@ -497,7 +497,7 @@ window.bbTrack = function(name, params){
 'use strict'
 
 /* =====================================================================
-   BLAST BREAKER   (v1.4)
+   BLAST BREAKER   (v1.5)
    - Every tunable number lives in CFG (below).
    - File map: CFG -> helpers -> audio -> sprites/pills -> state -> progress/
      trophies -> intro cards -> physics/scoring -> bricks & levels -> balls ->
@@ -549,7 +549,7 @@ const CFG = {
 
     /* ---------- sticky paddle "ball hog" penalty ---------- */
     hogSec: 30,                                // a ball held this long on the sticky paddle is released automatically
-    hogWarnSec: 3,                             // on-screen countdown before that
+    hogWarnSec: 5,                             // on-screen countdown before that
     hogCost: 3,                                // magnets spent by an automatic release
     autoLaunchSec: 30,                         // after a lost life: the new docked ball launches by itself after this long
     autoLaunchWarnSec: 5,                      // on-screen countdown before that
@@ -572,6 +572,7 @@ const CFG = {
 
     /* ---------- special bricks ---------- */
     tntChanceStart: 0.075, tntChanceMin: 0.045,    // TNT share of bricks (falls with level)
+    tntHp: 1.25,                                  // hit points of a TNT brick
     chainDelay: 0.125,                         // seconds between chained TNT detonations
     specialChance: {red: 0.035, blue: 0.035, gun: 0.02, shield: 0.02},   // per-brick odds of each coloured brick (before difficulty)
 
@@ -586,10 +587,10 @@ const CFG = {
     strikeCount: 6, strikeSteel: 2, strikeGap: 0.125,   // bolts per strike, how many may hit steel, delay between bolts
     endgameBricks: 10, endgameBounces: 100,    // under 10 bricks left: a free strike every 100 bounces
     ironHits: 3,                               // iron ball (not on fire): this many steel hits in a row (no paddle/brick hit between) call lightning
-    autoStrikeSteel: false,                    // free strikes only target breakable bricks
+    autoStrikeSteel: false,                    // endgame free strike only targets breakable bricks
 
     /* ---------- damage model ---------- */
-    sizeUpDmg: 1.5, sizeDownDmg: 2 / 3, speedUpDmg: 2, speedDownDmg: 0.5, damageFloor: 0.125,   // damage = sizeStep^netSize * speedStep^netSpeed (per pill stack)
+    damageFloor: 0.125, speedDmgExp: 2,        // damage = ball area x material density x (live speed / level-1 start speed)^speedDmgExp; never below the floor
     massTable: {'-3': 0.25, '-2': 0.5, '-1': 0.66, '0': 1, '1': 2, '2': 3, '3': 4},             // ball material (mass) multiplies damage
     powerResetSec: 1,                          // each trampled brick drains the ball's power by its HP; it refills after this long with no brick hit
 
@@ -599,7 +600,8 @@ const CFG = {
     wormGap: 3,                                // minimum distance (cells) between wormholes
 
     /* ---------- slow ball recovery ---------- */
-    slowFloor: 2 / 3,                          // share of the Easy level-1 start speed; a slower ball (slow pills not counted) starts recovering
+    speedSteps: {up: [1, 1.5, 2, 2.5], down: [1, 0.66, 0.5, 0.33]},   // ball speed multiplier for speed pill stacks 0..3
+    slowFloorPx: 300, slowHoldSec: 1,          // a ball that stays at or under 300 px/s for 1s (with no speed pill active) starts recovering
     slowRecoverSec: 5,                         // ...and climbs back to the current level's start speed over this long
 
     /* ---------- black holes ---------- */
@@ -614,7 +616,7 @@ const CFG = {
     driftRespawn: 1.5,                         // Event Horizon level: seconds before the next drifter enters
     bhSec: 12, bhMax: 3,                       // lifetime, and how many may exist (the oldest is removed)
     bhRadius: 330, bhHorizon: 11,              // pull radius; swallow distance
-    bhPull: 2200, bhPillPull: 1500, bhFree: 0.45,   // pull strength on balls / on pills; bhFree = share of the field that is "free orbit"
+    bhPull: 2200, bhPillPull: 1500,   // pull strength on balls / on pills
     bhMassExp: 0,                              // acceleration ~ mass^-exp: 1 = heavy balls resist (inertia), 0 = mass ignored, -1 = heavy balls pulled harder
     bhAccelMin: 0.15, bhAccelMax: 3,           // clamp on that mass factor
     bhEscapeLoss: 1,                           // share of the climb-out slowing that is applied: 1 = pure physics (exit speed = entry speed), 0 = speed gains are kept
@@ -1076,7 +1078,7 @@ const PILLS = {
     massDown:    {g: 'mass',   dir: -1, color: '#ff3b30', icon: '🪶',     name: 'Lighter ball',  w: 6, bad: true},
     sticky:      {k: 'sticky', color: '#c77dff', icon: '🧲',  name: 'Sticky paddle', w: 8, minLevel: CFG.unlock.sticky},
     fire:        {k: 'fire',   color: '#ff8a1f', icon: '🔥',  name: 'Fireball',      w: 8},
-    multi:       {k: 'multi',  color: '#ffd23f', icon: '🟡×3', name: 'Multi-ball',   w: 8},
+    multi:       {k: 'multi',  color: '#ffd23f', icon: '🫧', name: 'Multi-ball',   w: 8},
     extra:       {k: 'extra',  color: '#3ddc5a', icon: '🟢+1', name: 'Extra ball',   w: 0},
     tntTouch:    {k: 'tnt',    color: '#2f7bff', icon: '🧨',  name: 'Demolition Squad',      w: 7},
     laser:       {k: 'laser',  color: '#c77dff', icon: '🔫',  name: 'Lasers',        w: 8, minLevel: CFG.unlock.laser},
@@ -1162,7 +1164,7 @@ let run = {bestCombo: 0, bricks: 0}
 let lv = {bricks: 0, tnt: 0, best: 0}
 
 /* ------------------------- progress: stats, stars, trophies ------------------------- */
-let stats = {bricks: 0, pills: 0, tnt: 0, levels: 0, games: 0, stuns: 0, eaten: 0, foam: 0, osmium: 0, maxDmg: 0, steel: 0, dust: 0,
+let stats = {bricks: 0, pills: 0, tnt: 0, levels: 0, games: 0, stuns: 0, eaten: 0, foam: 0, osmium: 0, maxDmg: 0, steel: 0, dust: 0, wanted: 0,
     bestCombo: 0, bestRally: 0, bestTnt: 0, bestBalls: 0, bestScore: 0, bestBounce: 0}     // personal bests (any run): the x/y shown on trophies that need a value reached in one run, level or combo
 let ach = {}, lvStars = {}, tipsSeen = {}
 try {
@@ -1220,6 +1222,9 @@ const ACH = [
     {id: 'sixfig',      icon: '💯', name: 'Six-Figure Club',  desc: 'Score 100,000 in a single run', prog: () => [stats.bestScore, 100000]},
     {id: 'wrecker',     icon: '🧱', name: 'Wrecking Crew',    desc: 'Break 10,000 bricks (all time)', prog: () => [stats.bricks, 10000]},
     {id: 'survivor',    icon: '🛟', name: 'Survivor',         desc: 'Bounce long enough to earn the endgame lightning strike (100 bounces)', prog: () => [stats.bestBounce, 100]},
+    {id: 'rodeo',       icon: '🐎', name: 'Rodeo',            desc: 'Ride a 3x fast ball for 5 seconds without losing a life'},
+    {id: 'fishing',     icon: '🎣', name: 'Fishing',          desc: 'Stall for 20 seconds with a ball in play and make a black hole drift in'},
+    {id: 'wanted',      icon: '💫', name: 'Wanted',           desc: 'Break 3 bricks that sit above steel bricks with a curved laser shot (all time)', prog: () => [stats.wanted, 3]},
     {id: 'popper',      icon: '💊', name: 'Pill Popper',      desc: 'Collect 2,000 pills (all time)', prog: () => [stats.pills, 2000]}
 ]
 /* tiered trophies: each tier is its own trophy. stat = a key in `stats` (all time, with progress bar) or a per-run value fed to statAch() */
@@ -1239,25 +1244,24 @@ for(const [n, nm] of [[200, 'Legendary']]) tier('combo', n, '👑', nm, 'Reach a
 for(const [n, nm] of [[5, 'Juggler'], [20, 'Ball Pit'], [36, 'Maximum Overload']]) tier('balls', n, n === 5 ? '🤹' : n === 20 ? '🫧' : '🎱', nm, 'Have ' + n + ' balls in play at once')
 tier('foam', 50, '🪶', 'Feather Fury', 'Destroy 50 bricks with a foam ball (all time)')
 tier('osmium', 50, '🏗️', 'Heavy Metal', 'Destroy 50 bricks with an XXL osmium ball (all time)')
-for(const [n, nm] of [[500, 'Singularity']]) tier('eaten', n, '🔘', nm, 'Watch black holes eat ' + n + ' pills (all time)')
 for(const [n, nm] of [[10, 'Rookie'], [50, 'Veteran'], [100, 'Legend']]) tier('levels', n, '🏁', nm, 'Clear ' + n + ' levels (all time)')
-for(const [n, nm] of [[10, 'Static Shock'], [50, 'Power Cut'], [200, 'Blackout']]) tier('stuns', n, '⚡', nm, 'Stun a turret ' + n + ' times (all time)')
+for(const [n, nm] of [[10, 'Static Shock'], [50, 'Power Cut']]) tier('stuns', n, '⚡', nm, 'Stun a turret ' + n + ' times (all time)')
 tier('lvtnt', 40, '💣', 'Demolition Man', 'Detonate 40 TNT bricks in one level')
 tier('lvtnt', 60, '☢️', 'Ground Zero', 'Detonate 60 TNT bricks in one level')
-for(const n of [10, 20, 50, 100]) tier('maxDmg', n, '💥', 'Damage ×' + n, 'Hit for ×' + n + ' damage')
+for(const n of [20, 50, 100]) tier('maxDmg', n, '💥', 'Damage ×' + n, 'Hit for ×' + n + ' damage')
 /* trophy categories: display order (ids in order within each group) */
 const TCATS = [
-    ['Progress', ['first_clear', 'levels_10', 'levels_50', 'levels_100', 'lvl20', 'survivor', 'hard10', 'castle', 'flawless', 'rally', 'trick', 'sixfig', 'millionaire']],
+    ['Progress', ['first_clear', 'levels_10', 'levels_50', 'levels_100', 'lvl20', 'survivor', 'hard10', 'castle', 'flawless', 'rally', 'trick', 'sixfig', 'millionaire', 'rodeo']],
     ['Combos', ['combo20', 'combo50', 'combo100', 'combo_200']],
     ['Balls in play', ['balls_5', 'pinball', 'balls_20', 'balls_36']],
     ['Bricks', ['bricks_100', 'bricks_1000', 'wrecker', 'bricks_100000']],
     ['TNT', ['pyro', 'lvtnt_40', 'lvtnt_60']],
     ['Pills', ['pills_50', 'pills_500', 'popper', 'pills_5000']],
-    ['Black holes', ['spat', 'hungry', 'eaten_500']],
+    ['Black holes', ['spat', 'hungry', 'fishing']],
     ['Ball materials', ['foam_50', 'wreckball', 'osmium_50']],
-    ['Steel & beams', ['steel', 'ironstrike']],
+    ['Steel & beams', ['steel', 'ironstrike', 'wanted']],
     ['Turrets', ['stuns_10', 'stuns_50', 'stuns_200', 'lights', 'ricochet', 'frozen']],
-    ['Damage', ['maxDmg_10', 'maxDmg_20', 'maxDmg_50', 'maxDmg_100']]
+    ['Damage', ['maxDmg_20', 'maxDmg_50', 'maxDmg_100']]
 ]
 {
     const ix = {}; let i = 0
@@ -1277,10 +1281,9 @@ const CHAINS = [
     ['bricks_100', 'bricks_1000', 'wrecker', 'bricks_100000'],
     ['pyro', 'lvtnt_40', 'lvtnt_60'],
     ['pills_50', 'pills_500', 'popper', 'pills_5000'],
-    ['hungry', 'eaten_500'],
     ['wreckball', 'osmium_50'],
-    ['stuns_10', 'stuns_50', 'stuns_200'],
-    ['maxDmg_10', 'maxDmg_20', 'maxDmg_50', 'maxDmg_100']
+    ['stuns_10', 'stuns_50'],
+    ['maxDmg_20', 'maxDmg_50', 'maxDmg_100']
 ]
 function lessersOf(id){ for(const c of CHAINS){ const i = c.indexOf(id); if(i >= 0) return c.slice(0, i + 1) } return [id] }
 {   // old saves: anything below an unlocked trophy is granted silently
@@ -1410,7 +1413,7 @@ const BRIEFS = [
     {id: 'b_core', at: 1, icon: '⚖️', title: 'How to play', rows: () => {
         const r = [
             ['🕹️', touchy() ? '<b>Drag</b> to steer the paddle, <b>swipe up</b> to launch the ball. <b>Tap</b> fires lasers once you have them.' : '<b>Move the mouse</b> to steer the paddle, <b>click</b> to launch the ball.'],
-            ['⚖️', '<b>Mass × speed = damage.</b> Heavier, faster or bigger balls hit harder; lighter, slower or smaller ones hit softer. Hit hard enough and the ball tramples straight through weak bricks.'],
+            ['⚖️', '<b>Mass × speed² × angle = damage.</b> Heavier or bigger balls hit harder, and speed counts double: twice as fast hits four times as hard, and a head-on hit beats a glancing one. Lighter, slower or smaller ones hit softer. Hit hard enough and the ball tramples straight through weak bricks.'],
             ['💊', '<b>Catch the pills</b> that drop. Every pill serves a purpose.'],]
         return r
     }},
@@ -1488,7 +1491,7 @@ let balls = [], pills = [], lasers = [], parts = [], floaters = [], flashes = []
 let effects = {paddle: {net: 0, until: 0}, size: {net: 0, until: 0}, speed: {net: 0, until: 0}, mass: {net: 0, until: 0}}   // timed pill stacks: net = stack height, until = game-clock time the timer ends
 let stickyUses = 0, fireUntil = 0, tntUntil = 0, scoreUntil = 0, shieldUntil = 0, shieldCharges = 0, shieldHp = 1, shieldFlash = 0, laserShots = 0   // single-effect timers (game clock) and counters: sticky uses left, fireball, demolition, double points, safety net, laser ammo
 let banner = null
-let rally = 0, scoreN = 0, burnNext = 0, skyFlash = 0, bounces = 0, idleT = 0, driftT = 0, ironCharge = 0, neonHits = 0   // bounces = paddle bounces this level; idleT = idle-hole timer; driftT = next drifter timer; ironCharge = consecutive steel hits
+let rodeoT = 0, rally = 0, scoreN = 0, burnNext = 0, skyFlash = 0, bounces = 0, idleT = 0, driftT = 0, ironCharge = 0   // bounces = paddle bounces this level; idleT = idle-hole timer; driftT = next drifter timer; ironCharge = consecutive steel hits
 let charging = false, chargeT = 0, beams = []     // super laser: hold to charge (1 power/sec, max 10), release to fire
 const keys = {l: false, r: false}   // keyboard arrows held
 
@@ -1508,6 +1511,10 @@ const addTime = (until, k = 1) => Math.min(Math.max(until, gt) + CFG.effectSec *
 function mult(group){   // size/speed/paddle multiplier from the current stack (size: +33% / -20% per step)
     const net = effNet(group)
     if(group === 'size') return net >= 0 ? 1 + net * 0.33 : 1 + net * 0.2
+    if(group === 'speed'){   // fixed steps per stack, blended smoothly during the fade second
+        const t = CFG.speedSteps[net >= 0 ? 'up' : 'down'], a = Math.abs(net), i = Math.min(Math.floor(a), t.length - 2)
+        return t[i] + (t[i + 1] - t[i]) * (a - i)
+    }
     const k = 1 + Math.abs(net) * 2 / CFG.maxStack
     return net >= 0 ? k : 1 / k
 }
@@ -1527,28 +1534,30 @@ function matMass(){
     const m = CFG.massTable[netOf('mass')]
     return 1 + (m - 1) * fadeK('mass')         // eases back to standard during the fade second
 }
-const matName = () => MATERIALS[netOf('mass')]
-/* damage from pills only (size x speed stacks x material); this is the ball's "full power" */
-function hitDamage(){
-    const ns = effNet('size'), nv = effNet('speed')
-    const d = Math.pow(ns >= 0 ? CFG.sizeUpDmg : CFG.sizeDownDmg, Math.abs(ns)) * Math.pow(nv >= 0 ? CFG.speedUpDmg : CFG.speedDownDmg, Math.abs(nv)) * matMass()
-    // level speed counts: damage = 1 at the level-1 start speed of the current difficulty, and rises with the +5.5%/level speed ramp
-    return Math.max(CFG.damageFloor, d * Math.pow(levelSpeedMult(), SPEED_DMG_EXP))
-}
-/* a speed stack multiplies speed by 1+2/3 and damage by 2, so damage ~ speed^1.357; black-hole speed changes use the same law */
-const SPEED_DMG_EXP = Math.log(CFG.speedUpDmg) / Math.log(1 + 2 / CFG.maxStack)
-/* b.bhK = speed multiplier earned from black-hole physics. It is permanent: it only changes inside a field (by the force),
-   and is wiped when a speed pill is picked up or expires. */
-const speedRatio = b => clamp(b.bhK, 0.25, 4)   // the black-hole speed gain/loss, clamped to x0.25..x4. A docked ball keeps it (it leaves at that speed), so the HUD shows the real damage
-const grossPower = b => Math.max(CFG.damageFloor, hitDamage() * Math.pow(speedRatio(b), SPEED_DMG_EXP))   // full power before tramples drain it
-/* current power of a ball = pill/material damage x black-hole speed change, minus the power drained by tramples */
-const ballPower = b => bombActive() ? 0 : Math.max(CFG.damageFloor, grossPower(b) - b.drain)   // power used for damage: 0 for a bomb ball, otherwise gross power minus drain
+/* DAMAGE = kinetic-energy style: mass x (live speed / reference speed)^2.
+   mass  = ball area (radius^2, follows size pills live) x material density (Foam .25 ... Osmium 4)
+   speed = the ball's real speed this frame, so EVERY speed change counts: speed pills (and their fade), black / white holes,
+           sticky release, the slow-recovery ramp, level speed ramp.
+   reference = level-1 start speed of the current difficulty, so a default ball at level 1 hits for exactly 1. */
+const refSpeed = () => CFG.ballSpeed * DIFFS[diff].ball
+const ballSpeed = b => b.stuck ? targetSpeed() * b.bhK : Math.hypot(b.vx, b.vy)      // a docked ball leaves at the speed it holds, so the HUD shows the real damage
 const ballMass = b => Math.pow(b.r / CFG.ballR, 2) * matMass()      // 2D game: size scales mass by area
+function hitDamage(){   // power of a standard ball at today's pills and level speed (HUD fallback when no ball is live)
+    const sm = mult('size')
+    return Math.max(CFG.damageFloor, sm * sm * matMass() * Math.pow(targetSpeed() / refSpeed(), CFG.speedDmgExp))
+}
+const grossPower = b => Math.max(CFG.damageFloor, ballMass(b) * Math.pow(ballSpeed(b) / refSpeed(), CFG.speedDmgExp))   // full power before tramples drain it
+/* current power of a ball = mass x speed^2 power, minus the power drained by tramples */
+const ballPower = b => bombActive() ? 0 : Math.max(CFG.damageFloor, grossPower(b) - b.drain)   // power used for damage: 0 for a bomb ball, otherwise gross power minus drain
 /* what the HUD shows: the strongest live ball (and its undrained power) */
 function hudPower(){
     let best = null
     for(const b of balls){ if(!best || ballPower(b) > ballPower(best)) best = b }
-    if(bombActive()) return {p: 0, full: 0}
+    if(bombActive()){   // a bomb ball has no power of its own: show the real damage it would have, with (0) beside it
+        let bb = null
+        for(const b of balls){ if(!bb || grossPower(b) > grossPower(bb)) bb = b }
+        return {p: 0, full: bb ? grossPower(bb) : hitDamage()}
+    }
     if(!best) return {p: hitDamage(), full: hitDamage()}
     return {p: ballPower(best), full: grossPower(best)}
 }
@@ -1808,20 +1817,12 @@ const PATTERNS = [
 ]
 const patternFor = lvl => PATTERNS[(lvl - 1) % PATTERNS.length]   // pattern of a level (wraps after the last one)
 
-// random brick HP for this level: low HP early, tougher bricks as the level (and difficulty) rises. bias adds HP on key spots.
+// brick HP odds: low HP early, tougher bricks as the level (and difficulty) rises
 function tierMix(){                                    // share of bricks at each HP tier for this level and difficulty
     const d = level - 1 + DIFFS[diff].hpShift          // hard rolls HP like 2 levels deeper, easy like 2 levels shallower
     const w = [0, Math.max(0.55 - 0.06 * d, 0.08), 0.30, Math.max(0, Math.min(0.12 + 0.05 * d, 0.45)), Math.max(0, Math.min(0.03 * (d - 2), 0.25))]
     return w
 }
-function rollHp(bias){
-    const w = tierMix()
-    const sum = w[1] + w[2] + w[3] + w[4]
-    let r = Math.random() * sum, hp = 1
-    for(let i = 1; i <= 4; i++){ r -= w[i]; if(r <= 0){ hp = i; break } }
-    return Math.min(4, hp + (bias || 0))
-}
-
 function genCracks(w, h, seed){
     // Straight vectors only, every endpoint inside [0,w]x[0,h]. Three stages, each adds more.
     let s = seed >>> 0
@@ -1845,6 +1846,28 @@ function genCracks(w, h, seed){
     ]
 }
 
+// damage cracks: 3 stages, shown as HP drops (clipped to the brick); col = colour of the crack line
+function drawCracks(g, b, x, y, w, h, col){
+    const dmg = b.maxHp - b.hp
+    if(!(dmg > 0)) return
+    const stage = (b.hp <= 1.0001 && b.maxHp > 1) ? 3 : Math.max(1, Math.min(3, Math.ceil(dmg / b.maxHp * 3 - 1e-6)))
+    g.save(); rr(g, x, y, w, h, 3); g.clip()          // cracks never leave the brick
+    g.lineJoin = 'round'; g.lineCap = 'round'
+    for(let pass = 0; pass < 2; pass++){
+        g.strokeStyle = pass === 0 ? 'rgba(255,255,255,.22)' : col
+        g.lineWidth = pass === 0 ? 2.2 : 1.3
+        const ox = pass === 0 ? 0.6 : 0, oy = pass === 0 ? 0.8 : 0
+        for(let st = 0; st < stage; st++){
+            for(const pl of b.cracks[st]){
+                g.beginPath()
+                g.moveTo(x + pl[0][0] + ox, y + pl[0][1] + oy)
+                for(let i = 1; i < pl.length; i++) g.lineTo(x + pl[i][0] + ox, y + pl[i][1] + oy)
+                g.stroke()
+            }
+        }
+    }
+    g.restore()
+}
 // paints one brick (body, studs, special icon, cracks) onto the brick layer; a dead brick is just erased
 function drawBrick(b){
     const g = brX
@@ -1860,6 +1883,7 @@ function drawBrick(b){
         g.fillStyle = '#ffb800'; g.font = 'bold 10px Arial, sans-serif'
         g.textAlign = 'center'; g.textBaseline = 'middle'
         g.fillText('TNT', x + w / 2, y + h / 2 + 0.5)
+        drawCracks(g, b, x, y, w, h, '#000')      // black cracks: they only need to read on the red casing
         return
     }
     const t = palOf(b)
@@ -1902,27 +1926,7 @@ function drawBrick(b){
         g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'
         g.fillText(b.kind === 'gun' ? '🔫' : '🛡️', mx, my + 1)
     }
-    // cracks
-    const dmg = b.maxHp - b.hp   // damage cracks: 3 stages, shown as HP drops
-    if(dmg > 0){
-        const stage = (b.hp <= 1.0001 && b.maxHp > 1) ? 3 : Math.max(1, Math.min(3, Math.ceil(dmg / b.maxHp * 3 - 1e-6)))
-        g.save(); rr(g, x, y, w, h, 3); g.clip()          // cracks never leave the brick
-        g.lineJoin = 'round'; g.lineCap = 'round'
-        for(let pass = 0; pass < 2; pass++){
-            g.strokeStyle = pass === 0 ? 'rgba(255,255,255,.22)' : t.crack
-            g.lineWidth = pass === 0 ? 2.2 : 1.3
-            const ox = pass === 0 ? 0.6 : 0, oy = pass === 0 ? 0.8 : 0
-            for(let st = 0; st < stage; st++){
-                for(const pl of b.cracks[st]){
-                    g.beginPath()
-                    g.moveTo(x + pl[0][0] + ox, y + pl[0][1] + oy)
-                    for(let i = 1; i < pl.length; i++) g.lineTo(x + pl[i][0] + ox, y + pl[i][1] + oy)
-                    g.stroke()
-                }
-            }
-        }
-        g.restore()
-    }
+    drawCracks(g, b, x, y, w, h, t.crack)
 }
 // redraws every brick onto the cached brick layer (after resize / new level)
 function drawAllBricks(){
@@ -1963,7 +1967,7 @@ function buildLevel(){
             if(fk) kind = fk
             const tnt = kind === 'tnt', steel = kind === 'steel'
             const rk = Math.round(pat.rank ? pat.rank(r, (lo + hi) / 2, rowsN) : rankBottomUp(r, 0, rowsN))   // band rank: HP is assigned per band after the loop
-            const maxHp = 1
+            const maxHp = tnt ? CFG.tntHp : 1
             const seed = (Math.random() * 4294967296) >>> 0
             const b = {
                 r, c, x: c * CFG.brickW, y: CFG.brickTop + r * CFG.brickH, w: CFG.brickW, h: CFG.brickH,
@@ -2021,7 +2025,7 @@ function buildLevel(){
 
 // bomb ball: turns a brick into armed TNT
 function makeTnt(b){
-    b.tnt = true; b.kind = 'tnt'; b.hp = 1; b.maxHp = 1
+    b.tnt = true; b.kind = 'tnt'; b.hp = b.maxHp = CFG.tntHp
     drawBrick(b)
 }
 
@@ -2049,7 +2053,7 @@ function flashBrick(b){
 
 /* destroy / damage ---------------------------------------------------- */
 // ball or laser hit on steel: sound and sparks only
-function clank(b, o){
+function clank(b){
     flashBrick(b)
     Snd.play('clank')
     for(let i = 0; i < 3; i++) spark(b.x + b.w / 2, b.y + b.h / 2, rand(0, 6.283), rand(120, 300), 0.25, '#e8edf5')
@@ -2100,7 +2104,7 @@ function destroy(b, o){
 // applies damage; returns true if the brick died. Steel only clanks.
 function damageBrick(b, dmg, o){
     if(!b.alive) return false
-    if(b.steel){ clank(b, o); return false }
+    if(b.steel){ clank(b); return false }
     idleT = 0
     b.hp -= dmg
     if(b.hp <= 1e-6){ destroy(b, o); return true }
@@ -2146,9 +2150,9 @@ function explode(b, combo, turret){   // turret = a destroyed tower using the sa
 }
 
 /* ------------------------------- balls ------------------------------- */
-// new ball; size follows the size pills. Per-ball state: spdK = trample slow, bhK = black-hole speed change, drain = trample power drain, whCool = wormhole cooldown
+// new ball; size follows the size pills. Per-ball state: bhK = black-hole speed change, drain = trample power drain, whCool = wormhole cooldown
 function newBall(x, y, vx, vy){
-    return {x, y, vx, vy, px: x, py: y, r: CFG.ballR * mult('size'), stuck: false, offset: 0, combo: 0, trail: [], dead: false, spdK: 1, tramT: 0, whCool: 0, grow: 0, bhFree: 0, drain: 0, drainT: 0, bhK: 1, heldT: 0, surf: 0, rec: null}
+    return {x, y, vx, vy, px: x, py: y, r: CFG.ballR * mult('size'), stuck: false, offset: 0, combo: 0, trail: [], dead: false, whCool: 0, grow: 0, drain: 0, drainT: 0, bhK: 1, heldT: 0, surf: 0, rec: null}
 }
 // glues a docked ball on top of the paddle at its offset
 function dock(b){
@@ -2293,7 +2297,10 @@ function brickCollide(b){
             const cx = clamp(b.x, br.x, br.x + br.w), cy = clamp(b.y, br.y, br.y + br.h)
             const dx = b.x - cx, dy = b.y - cy, d2 = dx * dx + dy * dy
             if(d2 >= r * r) continue
-            if(!br.steel && (fire || ballPower(b) + 1e-6 >= br.hp + 1)){      // fireball, or trample: power beats HP by 1+
+            let cosK = 1                                  // impact angle at this brick: cos(angle between the ball's path and the contact normal)
+            { const sp_ = Math.hypot(b.vx, b.vy), d_ = Math.sqrt(d2)
+              if(sp_ > 0 && d_ > 0.0001) cosK = Math.abs(b.vx * dx + b.vy * dy) / (sp_ * d_) }
+            if(!br.steel && (fire || ballPower(b) * clamp(cosK, 0, 1) + 1e-6 >= br.hp + 1)){      // fireball, or trample: angle-scaled power beats HP by 1+
                 b.combo++
                 lv.best = Math.max(lv.best, b.combo); run.bestCombo = Math.max(run.bestCombo, b.combo); comboHit(b.combo)
                 if(!fire){ b.drain += br.hp; trampleFx(b, br) }      // each trampled brick drains the ball's power by its HP
@@ -2321,16 +2328,16 @@ function brickCollide(b){
     if(!best) return
     // bounce: reflect the velocity about the deepest contact's normal, push the ball out
     const dot = b.vx * bnx + b.vy * bny
+    const impactK = clamp(Math.abs(dot) / (Math.hypot(b.vx, b.vy) || 1), 0, 1)   // impact angle: cos(angle from the contact normal). Face-on to a side or top/bottom, or along the diagonal at a corner = 1; a grazing hit tends to 0
     if(dot < 0){ b.vx -= 2 * dot * bnx; b.vy -= 2 * dot * bny }
     b.x += bnx * (bestPen + 0.05); b.y += bny * (bestPen + 0.05)
     limitAngle(b)
     countBounce()
     if(best.steel){
         b.surf++
-        b.drainT = CFG.powerResetSec
         if(netOf('mass') === 2 && !fire && !bombActive() && state === 'playing' && ++ironCharge >= CFG.ironHits){      // iron on steel builds charge (shared by all balls)
             ironCharge = 0
-            lightningStrike(CFG.autoStrikeSteel)
+            lightningStrike(true)
             floater(W / 2, 330, 'Iron strike!', '#d6e4ff', 34, 1.6, 'Bungee, Impact, sans-serif')
             unlockAch('ironstrike')
         }
@@ -2353,7 +2360,7 @@ function brickCollide(b){
         else { makeTnt(best); flashBrick(best); Snd.play('crack') }
         return
     }
-    const dmg = ballPower(b)
+    const dmg = Math.max(CFG.damageFloor, ballPower(b) * impactK)   // damage x cos(impact angle); tramples are not affected
     b.drainT = CFG.powerResetSec
     if(dmg >= 2){ Snd.play('thud', dmg); addShake(0.025 * Math.min(dmg, 4)) }
     const killed = damageBrick(best, dmg, o)
@@ -2370,7 +2377,7 @@ function paddleBounce(b){
     b.vy = -s * Math.sin(ang)
     b.y = padY - b.r
     b.combo = 0; b.surf = 0
-    b.spdK = 1; b.tramT = 0; b.drain = 0; b.drainT = 0
+    b.drain = 0; b.drainT = 0
     padFlash = 0.14
     lv.hits++
     best('bestRally', rally + 1)
@@ -2448,7 +2455,7 @@ function pullBall(b, dt){
         if(sp1 < sp0 && sp1 > 0){ const ns = sp1 + (sp0 - sp1) * (1 - CFG.bhEscapeLoss); b.vx *= ns / sp1; b.vy *= ns / sp1 }
     }
     if(inField){                                   // keep the ball inside sane speed bounds (never stalls, never exceeds the global cap)
-        const nominal = targetSpeed() * b.spdK, sp = Math.hypot(b.vx, b.vy) || 1
+        const nominal = targetSpeed(), sp = Math.hypot(b.vx, b.vy) || 1
         const lim = clamp(sp, nominal * 0.35, CFG.maxSpeed)
         if(lim !== sp){ b.vx *= lim / sp; b.vy *= lim / sp }
         b.bhK = lim / nominal                      // remember the speed change; nothing eases it back once the ball leaves
@@ -2470,45 +2477,47 @@ function pushBall(b, dt){
         }
     }
     if(inField){                                   // same rule as a black hole: the speed change is remembered, and damage follows it
-        const nominal = targetSpeed() * b.spdK, sp = Math.hypot(b.vx, b.vy) || 1
+        const nominal = targetSpeed(), sp = Math.hypot(b.vx, b.vy) || 1
         const lim = Math.min(sp, CFG.maxSpeed)     // no lower clamp here: a floor would stop the push from ever turning a slow ball around
         if(lim !== sp){ b.vx *= lim / sp; b.vy *= lim / sp }
         b.bhK = lim / nominal
     }
     return inField
 }
-/* A ball can leave a hole (often one that is fading out) almost at a crawl and would stay that way. Below the floor it ramps
+/* A ball can leave a hole (often one that is fading out) almost at a crawl and would stay that way. Under 300 px/s for over 1s (no speed pill active) it ramps
    back up to the level start speed. Runs only outside hole fields, so a normal slow-down and swing-back is left alone. */
 function recoverSlow(b, dt){
-    const slow = Math.min(1, mult('speed'))                  // slow pills are not counted
-    const sp = Math.hypot(b.vx, b.vy), own = sp / slow
+    if(netOf('speed') !== 0){ b.rec = null; b.slowT = 0; return }     // any speed pill (fast or slow) switches recovery off
+    const sp = Math.hypot(b.vx, b.vy)
     const goal = CFG.ballSpeed * DIFFS[diff].ball * levelSpeedMult()
     if(!b.rec){
-        if(own >= CFG.ballSpeed * DIFFS.easy.ball * CFG.slowFloor) return
-        b.rec = {t: 0, from: own}
+        if(sp > CFG.slowFloorPx || goal <= CFG.slowFloorPx){ b.slowT = 0; return }
+        b.slowT = (b.slowT || 0) + dt
+        if(b.slowT <= CFG.slowHoldSec) return                       // must have stayed that slow for over a second
+        b.rec = {t: 0, from: sp}
     }
     b.rec.t += dt
     const k = Math.min(1, b.rec.t / CFG.slowRecoverSec)
-    const want = Math.min((b.rec.from + (goal - b.rec.from) * k) * slow, CFG.maxSpeed)
+    const want = Math.min(b.rec.from + (goal - b.rec.from) * k, CFG.maxSpeed)
     if(want > sp){                                           // only ever speeds the ball up
         if(sp > 0){ b.vx *= want / sp; b.vy *= want / sp } else b.vy = -want
-        b.bhK = want / (targetSpeed() * b.spdK)
+        b.bhK = want / (targetSpeed())
     }
-    if(k >= 1 || own >= goal) b.rec = null
+    if(k >= 1 || sp >= goal){ b.rec = null; b.slowT = 0 }
 }
 // one physics tick for a ball, split into sub-steps so fast balls cannot tunnel through bricks
 function stepBall(b, dt){
-    if(b.stuck) return
+    if(b.stuck){ b.slowT = 0; return }
     const sp = Math.hypot(b.vx, b.vy)
     const n = Math.max(1, Math.ceil(sp * dt / Math.max(2, b.r * 0.8)))
     const sdt = dt / n
     for(let i = 0; i < n; i++){
         if(b.whCool > 0) b.whCool -= sdt
-        if(b.bhFree > 0) b.bhFree -= sdt
         if(b.drain > 0 && (b.drainT -= sdt) <= 0){ b.drain = 0; b.drainT = 0 }      // power refills after a second with no brick hits
-        const inBh = bholes.length && b.bhFree <= 0 && pullBall(b, sdt)
+        const inBh = bholes.length && pullBall(b, sdt)
         const inWh = wholes.length && pushBall(b, sdt)
         if(!inBh && !inWh) recoverSlow(b, sdt)
+        else { b.slowT = 0; b.rec = null }
         b.px = b.x; b.py = b.y
         b.x += b.vx * sdt; b.y += b.vy * sdt
         // walls + ceiling
@@ -2523,8 +2532,9 @@ function stepBall(b, dt){
         }
         if(b.vy > 0 && shieldActive() && b.y + b.r >= shieldY()){
             const sy = shieldY()
+            const wireK = clamp(Math.abs(b.vy) / (Math.hypot(b.vx, b.vy) || 1), 0, 1)   // wires are flat: the normal is vertical, so the angle factor is |vy| / speed
             b.y = sy - b.r; b.vy = -Math.abs(b.vy)            // a wire never lets a ball through, and there is no trample
-            shieldHp -= bombActive() ? CFG.bombShieldDmg : ballPower(b)   // each wire has 1 hp: light, slow balls only wear it down
+            shieldHp -= (bombActive() ? CFG.bombShieldDmg : ballPower(b)) * wireK   // each wire has 1 hp: light, slow or glancing balls only wear it down
             shieldFlash = 0.25
             Snd.play('shield')
             if(shieldHp <= 1e-6){
@@ -3035,7 +3045,7 @@ function applyEffects(resetBh){
         if(resetBh) b.bhK = 1                        // docked balls too, so a speed pill also wipes the speed they are holding
         if(b.stuck) dock(b)
         else {
-            const cur = Math.hypot(b.vx, b.vy) || 1, tg = spd * b.spdK * b.bhK
+            const cur = Math.hypot(b.vx, b.vy) || 1, tg = spd * b.bhK
             b.vx *= tg / cur; b.vy *= tg / cur
         }
     }
@@ -3114,7 +3124,7 @@ function updateBeams(dt){
                 killBrick(br, {combo: 0, lightning: br.steel, ox: m.x, oy: m.y + 40})
                 if(!m.full){ m.p -= hp; if(m.p <= 1e-6){ stopY = br.y + br.h } }
             } else {
-                if(br.steel) clank(br, {})
+                if(br.steel) clank(br)
                 else damageBrick(br, m.p, {combo: 0, ox: m.x, oy: m.y + 30})
                 stopY = br.y + br.h
             }
@@ -3157,7 +3167,9 @@ function updateLasers(dt){
         }
         if(hit){
             for(let k = 0; k < 4; k++) spark(l.x, l.y, rand(0, 6.283), rand(80, 240), 0.25, '#ff9bff')
-            damageBrick(hit, CFG.laserDamage, {combo: 0, ox: l.x, oy: l.y + 20})
+            const above = !hit.steel && (() => { for(let rr_ = hit.r + 1; rr_ < rowsN; rr_++){ const q = grid[rr_][hit.c]; if(q && q.alive && q.steel) return true } return false })()   // steel somewhere below it in its column
+            const killed = damageBrick(hit, CFG.laserDamage, {combo: 0, ox: l.x, oy: l.y + 20})
+            if(killed && above && !MP){ stats.wanted++; saveStats(); if(stats.wanted >= 3) unlockAch('wanted') }      // steel blocks straight shots, so only a bent single shot can reach a brick above steel; full 10-power beams are a different weapon
             lasers.splice(i, 1)
         } else if(l.y < CFG.ceiling || l.y > H || l.x < 0 || l.x > W || l.age > 5) lasers.splice(i, 1)
     }
@@ -3220,7 +3232,7 @@ function startLevel(){
     lvStart = score
     pendingAch = []; closePop()
     eatenPills = []; whSpitT = 0
-    bounces = 0; rally = 0; idleT = 0; driftT = CFG.driftFirst; ironCharge = 0; neonHits = 0
+    bounces = 0; rally = 0; idleT = 0; driftT = CFG.driftFirst; ironCharge = 0
     padW = padBase(); padX = (W - padW) / 2
     buildLevel()
     lv.steelTotal = bricks.filter(b => b.steel).length
@@ -3372,7 +3384,7 @@ function setLvBest(n, s){ lvScores[lvKey(n)] = {score: s, name: nameVal()}; stor
 function setTotalBest(s){ totals[diff] = {score: s, name: nameVal()}; store('bb_totals', JSON.stringify(totals)); syncHi() }
 
 const DNOTE = {easy: 'Wider paddle, Slower ball, More power-ups', medium: 'The way it was meant to be played', hard: 'Narrow paddle, Faster ball, Less power-ups'}
-function diffSeg(rerender){
+function diffSeg(){
     let h = '<div class="seg" role="group" aria-label="Difficulty">'
     for(const k in DIFFS) h += '<button data-d="' + k + '" class="' + (k === diff ? 'on' : '') + '">' + DIFFS[k].name + '</button>'
     return h + '</div>'
@@ -3389,7 +3401,7 @@ const maxPage = () => pageOf(unl())                         // a page opens once
 function lvGo(d){
     const np = clamp(lvPage + d, 0, maxPage())
     if(np === lvPage) return
-    lvPage = np; Snd.resume(); showLevelSelect(true)
+    lvPage = np; Snd.resume(); showLevelSelect()
 }
 function startRun(n){ Snd.resume(); newGame(n) }
 function playFrom(n){
@@ -3441,8 +3453,8 @@ function showMenu(){ mpEnd(); clearRun()                  // TITLE SCREEN (leavi
     for(const pair of [[kids[2], kids[3]]]){
         const row = document.createElement('div'); row.className = 'sec'; pair.forEach(k => row.appendChild(k)); bx.appendChild(row)
     }
-    const ver = document.createElement('div'); ver.className = 'ver'; ver.title = 'Blast Breaker v1.4'
-    ver.innerHTML = '<span>Blast Breaker v1.4</span><span>·</span><span>© 2026</span><span>·</span><a href="mailto:6figurelogic@gmail.com?subject=Blast%20Breaker%20feedback" target="_blank" rel="noopener" id="fbLink">Feedback</a>'
+    const ver = document.createElement('div'); ver.className = 'ver'; ver.title = 'Blast Breaker v1.5'
+    ver.innerHTML = '<span>Blast Breaker v1.5</span><span>·</span><span>© 2026</span><span>·</span><a href="mailto:6figurelogic@gmail.com?subject=Blast%20Breaker%20feedback" target="_blank" rel="noopener" id="fbLink">Feedback</a>'
     $('pBtns').after(ver)
     $('fbLink').addEventListener('click', () => trk('feedback_click'))
     wireChaos()
@@ -3553,7 +3565,7 @@ function mpLoad(i){                                     // brings player i on: o
         grid = b.grid; bricks = b.bricks; bricksLeft = b.bricksLeft; rowsN = b.rowsN; worms = b.worms; wormGrid = b.wormGrid
         guards = b.guards; eatenPills = b.eatenPills; lv = b.lv; lvStart = b.lvStart; whSpitT = b.whSpitT; bounces = b.bounces
         resetEffects()
-        idleT = 0; driftT = CFG.driftFirst; ironCharge = 0; neonHits = 0
+        idleT = 0; driftT = CFG.driftFirst; ironCharge = 0
         padW = padBase(); padX = (W - padW) / 2
         drawBackground(); drawAllBricks()
         spawnDocked(); applyEffects()
@@ -3659,7 +3671,7 @@ function stk(n){
     return k || n < unl() ? '<span class="stk" aria-label="' + k + ' stars">' + '★'.repeat(k) + '<span class="o">' + '★'.repeat(3 - k) + '</span></span>' : ''
 }
 // level-select grid (paged, locked levels greyed)
-function showLevelSelect(keepPage){
+function showLevelSelect(){
     state = 'menu'
     lvPage = clamp(lvPage, 0, maxPage())
     const nl = nextLevelFor(), first = lvPage * CFG.menuLevels + 1, last = first + CFG.menuLevels - 1
@@ -3679,7 +3691,7 @@ function showLevelSelect(keepPage){
     h += '</div>'
     panel('Select level', '', h, [{label: '← Back', alt: true, nolock: true, fn: showMenu}], {cls: 'wide lvsel'})
     const body = $('pBody')
-    wireDiff(body, () => showLevelSelect(true))
+    wireDiff(body, () => showLevelSelect())
     wireChaos()
     $('pgL').addEventListener('click', () => lvGo(-1)); $('pgR').addEventListener('click', () => lvGo(1))
     body.querySelectorAll('.lvbtn:not(.locked)').forEach(el => el.addEventListener('click', () => playFrom(+el.dataset.l)))
@@ -3769,14 +3781,14 @@ function showHelp(back){                    // back: where Back returns to (the 
             <li>⬅️➡️ Wide paddle &nbsp; ➡️⬅️ Narrow paddle</li>
             <li>  <span style="font-size: 24px;">🟡</span> Big ball &nbsp;   <span style="font-size: 12px;">🟡</span> Small ball</li>
             <li>🐢 Slow &nbsp; ☄️ Fast &nbsp; ⛏️ Heavy &nbsp; 🪶 Light</li>
-            <li>🧲 Sticky <span class="dim">(level ${CFG.unlock.sticky}+)</span> &nbsp; 🔥 Fireball &nbsp; 🟡×3 Multi-ball &nbsp; 🛡️ Safety net</li>
+            <li>🧲 Sticky <span class="dim">(level ${CFG.unlock.sticky}+)</span> &nbsp; 🔥 Fireball &nbsp; 🫧 Multi-ball &nbsp; 🛡️ Safety net</li>
             <li>🧨 Demolition Squad: ball becomes a 💣 with 0 power. It arms bricks as TNT; hit armed TNT to detonate.</li>
             <li>⚡ Lightning &nbsp; 💰×2 Double points (stacks to ×8) &nbsp; 🔫 Lasers <span class="dim">(level ${CFG.unlock.laser}+)</span> &nbsp; 🟢+1 Extra ball (rare)</li>
             <li>🕳️ Black hole <span class="dim">(level ${CFG.unlock.blackHole}+)</span> &nbsp; ☀️ White hole <span class="dim">(level ${CFG.unlock.whiteHole}+)</span></li></ul>`],
         ['Damage', '💥', `<ul class="ico">
-            <li>💪 <b>Bigger, faster, heavier</b> ball = harder hit. Smaller, slower, lighter = weaker.</li>
+            <li>💪 <b>Bigger, heavier</b> ball = harder hit. <b>Speed counts squared</b>: twice as fast = four times the damage, however the speed changed (pills, black holes, trampling, level). Smaller, slower, lighter = weaker. <b>Angle matters</b>: a square-on hit does full damage, a glancing one less (cosine of the angle).</li>
             <li>🫯 Hit hard enough and the ball <b>tramples</b> straight through a brick.</li>
-            <li>🔋 Each trampled brick <b>drains</b> the ball's power. It refills after 1s with no hits, or on a paddle touch.</li>
+            <li>🔋 Each trampled brick <b>drains</b> the ball's power. It refills after 1s with no breakable-brick hits, or on a paddle touch.</li>
             <li>📟 <b>dmg</b> at the top of the screen shows your live power.</li>
             <li>🔥 Fireball burns through all bricks (except steel).</li>
             <li>🔥 🪵 Fire burns away at Wooden balls (causes them to gradually shrink)</li>
@@ -3848,7 +3860,7 @@ function showPause(){
     html += '</div>'
     html += '<details class="more"><summary>More stats</summary><dl>'
     html += '<dt>Combo</dt><dd>' + (top > 0 ? top + ' · +' + Math.round((comboMult(top) - 1) * 100) + '%' : '0') + '</dd>'
-    html += '<dt>Hit damage</dt><dd>×' + fmtD(hp_.p) + (hp_.full - hp_.p > 0.01 ? ' / ' + fmtD(hp_.full) : '') + '</dd>'
+    html += '<dt>Hit damage</dt><dd>×' + fmtD(hp_.full) + (hp_.full - hp_.p > 0.01 ? ' (' + fmtD(hp_.p) + ')' : '') + '</dd>'
     html += '<dt>Active pills</dt><dd>' + (chips.length ? chips.map(esc).join(' &nbsp; ') : '—') + '</dd>'
     html += '</dl></details>'
     panel('Paused', MP ? MP.players[MP.cur].name : '', html, [
@@ -4040,7 +4052,7 @@ function update(dt){
     gt += dt
     if(state === 'playing') lv.time += dt
     updateChaos()
-    if(state === 'playing' && balls.some(b => !b.stuck) && (idleT += dt) >= CFG.idleBhSec && level >= CFG.unlock.blackHole){ idleT = 0; driftBlackHole() }   // stalled? after CFG.idleBhSec without a brick or paddle hit (from the black-hole level on) a black hole drifts in to shake the ball loose
+    if(state === 'playing' && balls.some(b => !b.stuck) && (idleT += dt) >= CFG.idleBhSec && level >= CFG.unlock.blackHole){ idleT = 0; driftBlackHole(); unlockAch('fishing') }   // stalled? after CFG.idleBhSec without a brick or paddle hit (from the black-hole level on) a black hole drifts in to shake the ball loose
     if(patternFor(level).drift && !ov.classList.contains('show')){   // endless drifter: first one CFG.driftFirst after launch-ready (frozen behind intro cards), then 1.5s after the last one leaves
         if(bholes.some(h => h.vx && !h.chaos)) driftT = CFG.driftRespawn
         else if((driftT -= dt) <= 0) driftBlackHole(true)
@@ -4057,6 +4069,7 @@ function update(dt){
         }
     }
     expireEffects()
+    if(state === 'playing' && balls.length && !balls.some(b => b.stuck) && mult('speed') >= CFG.speedSteps.up[3] - 0.001){ if((rodeoT += dt) >= 5) unlockAch('rodeo') } else rodeoT = 0      // Rodeo: 5 unbroken seconds at x2 speed or more (a lost life clears the pills; a docked ball, or the stack dropping to +2 or lower, restarts the timer)
     {   // burning: a wood ball on fire shrinks one size step every 4s, a foam ball on fire grows one (like catching a small / big pill: stacks and adds 12s)
         const mn = netOf('mass')
         if(fireActive() && (mn === -1 || mn === -3)){
@@ -4243,16 +4256,34 @@ function drawLaserTracers(){                  // plasma paddle: thin green glowi
         g.restore()
     }
 }
+// sticky paddle: magnetic field hugging the paddle, rings and sparks pulled into it
+function drawStickyField(g, x, y, w, h){
+    const t = reduceMotion ? 0.3 : performance.now() / 1000
+    const ring = (d, alpha) => { g.globalAlpha = alpha; rr(g, x - d, y - d, w + d * 2, h + d * 2, 8 + d); g.stroke() }
+    g.save()
+    g.globalCompositeOperation = 'lighter'
+    g.strokeStyle = '#b45cff'; g.lineWidth = 4
+    ring(2, 0.45); ring(5, 0.2); ring(8, 0.08)          // tight halo
+    g.strokeStyle = '#f0b8ff'; g.lineWidth = 1.5
+    for(let i = 0; i < 3; i++){                         // rings contracting onto the paddle
+        const k = (t * 1.1 + i / 3) % 1
+        ring(12 * (1 - k), 0.8 * Math.sin(Math.PI * k))
+    }
+    g.fillStyle = '#ffd6fa'
+    const n = Math.max(3, Math.round(w / 14))
+    for(let i = 0; i < n; i++){                         // sparks sucked down into the top face
+        const k = (t * 1.5 + i * 0.618) % 1, sx = x + 8 + (i + 0.5) / n * (w - 16)
+        g.globalAlpha = k
+        g.fillRect(sx - 1, y - 6 - 22 * (1 - k) * (1 - k), 2, 2 + 5 * k)
+    }
+    g.restore()
+}
 // paddle body in the current skin, with sticky / laser / frozen / flash states
 function drawPaddle(){
     const g = ctx, x = padX, y = padY, w = padW, h = CFG.paddleH
     const full = charging && chargeT >= 10
     const fullFlash = full && Math.sin(performance.now() / 55) > 0
-    if(stickyUses > 0){                           // glow only for the sticky paddle; laser mode no longer glows
-        g.globalCompositeOperation = 'lighter'
-        drawGlow(spr.glowMag, x + w / 2, y + h / 2, w + 70, 0.5)
-        g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'
-    }
+    if(stickyUses > 0) drawStickyField(g, x, y, w, h)
     const gr = g.createLinearGradient(0, y, 0, y + h)
     const lit = padFlash > 0 || fullFlash
     const sk = skin()
@@ -4320,7 +4351,7 @@ function drawBalls(){
     const g = ctx
     const fire = fireActive()
     // impact look follows each ball's live power (so black-hole speed and trample drain show up too): heavier = brighter
-    for(const b of balls){ b.hk = clamp(Math.log2(Math.max(ballPower(b), 0.125)) / 3, -1, 1); b.hv = Math.max(0, b.hk) }
+    for(const b of balls){ b.hk = clamp(Math.log2(Math.max(ballPower(b), 0.125)) / 3, -1, 1); b.hv = Math.max(0, b.hk); b.hs = Math.max(0, clamp(Math.log2(Math.max(grossPower(b), 0.125)) / 3, -1, 1)) }   // hs = halo size, from undrained power so a trampling ball's glow does not shrink
     const matteBall = !fire && [-3, -2, -1, 1].includes(netOf('mass'))      // dull materials: no golden glow or trail
     const greyTrail = matteBall && netOf('mass') !== 1                        // stone keeps the paddle's trail colour
     // trails
@@ -4345,7 +4376,7 @@ function drawBalls(){
     for(const b of balls){
         const hv = b.hv, hk = b.hk
         if(matteBall) drawGlow(spr.glowWhite, b.x, b.y, b.r * 3.2, 0.16 + 0.12 * hv)
-        else drawGlow(fire || hv > 0.6 ? spr.glowFire : spr.glowGold, b.x, b.y, b.r * (fire ? 6 : 4.2) * (1 + 0.5 * hv), fire ? 0.9 : Math.min(1, 0.55 * (hk < 0 ? 0.75 : 1) + 0.3 * hv))
+        else drawGlow(fire || hv > 0.6 ? spr.glowFire : spr.glowGold, b.x, b.y, b.r * (fire ? 6 : 4.2) * (1 + 0.5 * b.hs), fire ? 0.9 : Math.min(1, 0.55 * (hk < 0 ? 0.75 : 1) + 0.3 * hv))
     }
     g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1
     const ms = spr.mat[netOf('mass')], bomb = bombActive()
@@ -4646,7 +4677,7 @@ function drawHUD(){
     const fmtD = v => v >= 10 ? v.toFixed(0) : v.toFixed(2).replace(/\.?0+$/, '')
     const drained = hp_.full - dm > 0.01
     const dCol = drained ? '#ff6b60' : (dm > 1.01 ? '#ff9a3c' : (dm < 0.99 ? '#8fb4d8' : '#8c98ad'))
-    const dTxt = '×' + fmtD(dm) + (drained ? ' / ' + fmtD(hp_.full) : '')      // live: shows drained power over full power
+    const dTxt = '×' + fmtD(hp_.full) + (drained ? ' (' + fmtD(dm) + ')' : '')      // live: full power, with the temporarily drained power in brackets
     g.textBaseline = 'alphabetic'; g.fillStyle = dCol
     g.font = '700 15px "Barlow Condensed", Arial, sans-serif'; g.fillText('DMG', 520, 44)
     let dfs = 28
@@ -4659,9 +4690,8 @@ function drawHUD(){
     g.textBaseline = 'alphabetic'
     g.font = '700 14px "Barlow Condensed", Arial, sans-serif'; g.fillStyle = '#8c98ad'; g.fillText('BALLS', 700, 24)
     const spare = Math.max(0, lives - 1)          // the ball in play isn't counted
-    const shown = Math.min(spare, 8)
-    for(let i = 0; i < shown; i++) g.drawImage(spr.ball, 701 + i * 17, 31, 13, 13)
-    if(spare > 8){ g.fillStyle = '#fff'; g.fillText('×' + spare, 701 + 8 * 17 + 2, 42) }
+    if(spare <= 3){ for(let i = 0; i < spare; i++) g.drawImage(spr.ball, 701 + i * 17, 31, 13, 13) }
+    else { g.drawImage(spr.ball, 701, 31, 13, 13); g.fillStyle = '#fff'; g.font = '700 16px "Barlow Condensed", Arial, sans-serif'; g.fillText('×' + spare, 701 + 19, 43) }      // more than 3 spare balls: one ball and a count
 
     // level
     g.textAlign = 'right'
@@ -4765,7 +4795,7 @@ function drawHUDMobile(){
     const bits = [
         {t: '×' + mu.toFixed(2), c: mu > 1.02 ? '#ffd27a' : (mu < 0.98 ? '#8fb4d8' : '#9aa6ba')},
         {t: 'COMBO ' + topC, c: topC > 0 ? '#ffd23f' : '#6b7690'},
-        {t: 'DMG ×' + fmtD(hp_.p) + (drained ? '/' + fmtD(hp_.full) : ''), c: dCol}
+        {t: 'DMG ×' + fmtD(hp_.full) + (drained ? ' (' + fmtD(hp_.p) + ')' : ''), c: dCol}
     ]
     const fs = Math.min(11, topBarH * 0.38)
     g.font = '700 ' + fs + 'px "Barlow Condensed", Arial, sans-serif'
@@ -4870,12 +4900,21 @@ function drawHUDMobile(){
     g.restore()
 }
 
+// pulsing prompt above the paddle
+function pulseText(g, msg, fs, ty, color){
+    g.globalAlpha = 0.6 + 0.4 * Math.sin(performance.now() / 260)
+    g.textAlign = 'center'; g.textBaseline = 'middle'
+    g.font = '700 ' + fs + 'px "Barlow Condensed", Arial, sans-serif'
+    g.lineWidth = Math.max(4, fs / 6); g.lineJoin = 'round'; g.strokeStyle = 'rgba(8,10,16,.85)'
+    g.strokeText(msg, W / 2, ty)
+    g.fillStyle = color; g.fillText(msg, W / 2, ty)
+    g.globalAlpha = 1
+}
 // level title banner at the start of a level
 function drawBanner(){
     if(MP){ drawMpTag(ctx); if(state === 'mpready') drawMpReady(ctx) }
     const g = ctx
     if(banner){
-        const k = banner.t / banner.dur
         const a = Math.min(1, banner.t / 0.25, (banner.dur - banner.t) / 0.5)
         const s = 1 + 0.25 * Math.max(0, 1 - banner.t / 0.3)
         g.save(); g.globalAlpha = Math.max(0, a); g.translate(W / 2, Math.min(520, padY - 120)); g.scale(s, s)
@@ -4888,18 +4927,16 @@ function drawBanner(){
         g.fillStyle = '#ffb800'; g.fillText(banner.sub, 0, 46)
         g.restore()
     }
+    if(state === 'playing' && !balls.some(b => b.stuck) && balls.some(b => b.rec)){      // slow-ball recovery: pulsing hint while the ball climbs back to speed
+        const fs = MOB ? Math.round(21 / MOB.k) : 24, ty = padY - (MOB ? Math.round(58 / MOB.k) : 70), msg = '\u25b2 Speed recovery'
+        pulseText(g, msg, fs, ty, '#9fd0ff')
+    }
     const stuck = state === 'playing' && balls.some(b => b.stuck)
     if(state === 'ready' || stuck){
         const touch = lastPointerType === 'touch'
         const msg = (MP && !stuck) ? MP.players[MP.cur].name + ', ' + (touch ? 'swipe up to launch!' : 'click to launch!') : touch ? '⬆  Swipe up to ' + (stuck ? 'release' : 'launch') : (stuck ? 'Click to release' : 'Click to launch')
         const fs = MOB ? Math.round(21 / MOB.k) : 24, ty = padY - (MOB ? Math.round(58 / MOB.k) : 70)
-        g.globalAlpha = 0.6 + 0.4 * Math.sin(performance.now() / 260)
-        g.textAlign = 'center'; g.textBaseline = 'middle'
-        g.font = '700 ' + fs + 'px "Barlow Condensed", Arial, sans-serif'
-        g.lineWidth = Math.max(4, fs / 6); g.lineJoin = 'round'; g.strokeStyle = 'rgba(8,10,16,.85)'
-        g.strokeText(msg, W / 2, ty)
-        g.fillStyle = '#fff'; g.fillText(msg, W / 2, ty)
-        g.globalAlpha = 1
+        pulseText(g, msg, fs, ty, '#fff')
         const hl = hogLeft(), al = autoLeft()
         if(hl || al){                                // ball-hog / auto-launch countdown above the prompt
             const warn = hl ? '\u26a0 BALL HOG! Auto-release in ' + hl : '\u26a0 Auto launch in... ' + al, wf = Math.round(fs * 1.15), wy = ty - fs * 1.7
@@ -5250,7 +5287,6 @@ function fit(){
         MOB.k = px / dpr
         MOB.topBarCss = topBar / dpr
         MOB.botBarCss = botBar / dpr
-        MOB.gapAboveCss = gapAbove / dpr
     } else {
         px = Math.min(aw / W, ah / H)
         offX = safe.l * dpr + (aw - W * px) / 2
@@ -5366,8 +5402,8 @@ trk('game_open', {returning: starTotal() > 0, trophies: trophyCount(), stars: st
 requestAnimationFrame(loop)
 
 if(window.__TEST__) window.__TEST__.api = {
-    update, newGame, startLevel, render, action, killBrick, explode, collect, spawnPill, multiBall, countBounce, lightningStrike, comboMult, addBlackHole, addWhiteHole, pushBall, hitDamage, setBounces(v){ bounces = v },
-    get s(){ return {state, level, score, lives, balls, bricks, bricksLeft, pills, lasers, parts, trauma, fuses, strikes, bounces, worms, bholes, wholes, eatenPills, guards, gZaps, stats, ach, lvStars, settings, tipsSeen} },
+    update, newGame, startLevel, render, action, killBrick, explode, collect, spawnPill, multiBall, countBounce, lightningStrike, comboMult, addBlackHole, addWhiteHole, pushBall, hitDamage, drawBrick, ballPower, grossPower, setBounces(v){ bounces = v },
+    get s(){ return {shieldHp, shieldCharges, state, level, score, lives, balls, bricks, bricksLeft, pills, lasers, parts, trauma, fuses, strikes, bounces, worms, bholes, wholes, eatenPills, guards, gZaps, stats, ach, lvStars, settings, tipsSeen} },
     showPause, pause, showLevelClear, gameOver, get pendingAch(){ return pendingAch }, unlockAch, ACH, SKINS, Snd, showTrophies, showSettings, showMenu, showLevelSelect, levelAch, starsFor, get lv(){ return lv }, set lives(v){ lives = v }, set state(v){ state = v },
     set level(v){ level = v }, PILLS
 }
