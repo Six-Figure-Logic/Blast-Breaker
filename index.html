@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="bb-version" content="1.5">
+<meta name="bb-version" content="1.6">
 <script>
 // cache buster: re-check this page with the server; if it now carries another version, reload it as ?v=<that version>
 if(/^https?:/.test(location.protocol)) fetch(location.href, {cache: 'no-cache'}).then(r => r.ok ? r.text() : '').then(t => {
@@ -521,7 +521,7 @@ window.bbTrack = function(name, params){
 'use strict'
 
 /* =====================================================================
-   BLAST BREAKER   (v1.5)
+   BLAST BREAKER   (v1.6)
    - Every tunable number lives in CFG (below).
    - File map: CFG -> helpers -> audio -> sprites/pills -> state -> progress/
      trophies -> intro cards -> physics/scoring -> bricks & levels -> balls ->
@@ -3508,8 +3508,8 @@ function showMenu(){ mpEnd(); clearRun()                  // TITLE SCREEN (leavi
     for(const pair of [[kids[2], kids[3]]]){
         const row = document.createElement('div'); row.className = 'sec'; pair.forEach(k => row.appendChild(k)); bx.appendChild(row)
     }
-    const ver = document.createElement('div'); ver.className = 'ver'; ver.title = 'Blast Breaker v1.5'
-    ver.innerHTML = '<span>Blast Breaker v1.5</span><span>·</span><span>© 2026</span><span>·</span><a href="mailto:6figurelogic@gmail.com?subject=Blast%20Breaker%20feedback" target="_blank" rel="noopener" id="fbLink">Feedback</a>'
+    const ver = document.createElement('div'); ver.className = 'ver'; ver.title = 'Blast Breaker v1.6'
+    ver.innerHTML = '<span>Blast Breaker v1.6</span><span>·</span><span>© 2026</span><span>·</span><a href="mailto:6figurelogic@gmail.com?subject=Blast%20Breaker%20feedback" target="_blank" rel="noopener" id="fbLink">Feedback</a>'
     $('pBtns').after(ver)
     $('fbLink').addEventListener('click', () => trk('feedback_click'))
     wireChaos()
