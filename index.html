@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="bb-version" content="1.5">
+<meta name="bb-version" content="1.6">
 <script>
 // cache buster: re-check this page with the server; if it now carries another version, reload it as ?v=<that version>
 if(/^https?:/.test(location.protocol)) fetch(location.href, {cache: 'no-cache'}).then(r => r.ok ? r.text() : '').then(t => {
@@ -328,16 +328,43 @@ window.bbTrack = function(name, params){
     @media (max-height:700px){ .tagline{ margin:6px 0 14px; font-size:16px; } .seg{ margin:10px 0 4px; } .hiline{ margin-top:6px; } .panel .btns{ margin-top:14px; } .panel button.cta{ padding:12px 34px; font-size:24px; } .panel .btns .sec button{ padding:8px 10px; } }
     @media (max-height:520px){ .dnote{ display:none; } .tagline{ display:none; } .logo{ margin-bottom:2px; } .panel .btns.stack{ gap:8px; } }
 
-    /* ---------- how to play ---------- */
-    .panel .tabs{ display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin-bottom:10px; padding-bottom:4px; overflow:visible; }
-    .panel .tbtn{ font:700 16px 'Barlow Condensed',Arial,sans-serif; padding:7px 12px; white-space:nowrap; flex:0 0 auto; background:#2a3347; color:#cdd6e6; box-shadow:none; letter-spacing:0; border-radius:8px; }
+    /* ---------- how to play: fixed title, tabs and Back button; only the page scrolls ---------- */
+    .panel.help{ width:min(94vw,680px); height:min(94vh,700px); height:min(94dvh,700px); display:flex; flex-direction:column; overflow:hidden; }
+    .panel.help .inner{ flex:1; min-height:0; display:flex; flex-direction:column; padding-top:14px; padding-bottom:14px; }
+    .panel.help h1{ font-size:clamp(22px,4.5vh,32px); margin-bottom:10px; }
+    .panel.help .body{ flex:1; min-height:0; display:flex; flex-direction:column; }
+    .panel.help .btns{ flex:none; margin-top:12px; }
+    .panel.help .btns button{ font-size:17px; padding:9px 28px; }
+    body:has(.panel.help) .corner{ display:none !important; }   /* the mute button would cover the panel on phones */
+    .panel .tabs{ flex:none; display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px; padding:4px; background:#0b0e14; border:1px solid var(--edge); border-radius:10px; }
+    .panel .tbtn{ font:700 16px 'Barlow Condensed',Arial,sans-serif; letter-spacing:.5px; padding:7px 2px; white-space:nowrap; background:transparent; color:#9aa6ba; box-shadow:none; border-radius:7px; }
     .panel .tbtn.on{ background:var(--amber); color:var(--ink); }
-    .panel .tbtn:hover{ transform:none; } .panel .tbtn:active{ transform:none; box-shadow:none; }
-    .panel .tabbody{ min-height:210px; }
+    .panel .tbtn:hover{ transform:none; color:#fff; } .panel .tbtn.on:hover{ color:var(--ink); } .panel .tbtn:active{ transform:none; box-shadow:none; }
+    .panel .tabbody{ flex:1; min-height:0; overflow-y:auto; touch-action:pan-y; margin-top:10px; padding:0 4px 18px 0; -webkit-mask-image:linear-gradient(#000 calc(100% - 22px),transparent); mask-image:linear-gradient(#000 calc(100% - 22px),transparent); scrollbar-width:thin; scrollbar-color:var(--edge) transparent; font-size:17px; line-height:1.25; }
     .panel .tabbody.fade{ animation:ovIn .15s ease; }
+    .tabbody h3{ margin:16px 0 4px; font-size:14px; font-weight:700; letter-spacing:2.5px; text-transform:uppercase; color:var(--amber); }
+    .tabbody h3:first-child{ margin-top:2px; }
+    .tabbody table{ width:100%; border-collapse:collapse; }
+    .tabbody td, .tabbody th{ padding:7px 6px; border-top:1px solid rgba(255,255,255,.08); vertical-align:middle; text-align:left; }
+    .tabbody th{ border-top:0; padding-top:0; padding-bottom:3px; font-size:12px; letter-spacing:1.5px; text-transform:uppercase; color:#8c98ad; }
+    .tabbody .ic{ width:58px; text-align:center; font-size:21px; white-space:nowrap; }
+    .tabbody th.ic{ font-size:12px; }
+    .tabbody .num{ width:52px; text-align:right; white-space:nowrap; font-weight:700; color:#fff; }
+    .tabbody .num.up{ color:var(--amber); } .tabbody .num.down{ color:#8fb4d8; }
+    .tabbody td b{ display:block; color:#fff; font-size:18px; letter-spacing:.3px; }
+    .tabbody img{ display:block; width:51px; height:auto; margin:0 auto; }
+    .tabbody p{ margin:8px 0 0; font-size:15px; color:#8c98ad; }
+    .panel .tabbody button.setbtn{ display:block; margin:10px auto 0; font-size:16px; padding:9px 22px; }
+    .tabbody .lv{ display:inline-block; margin-left:6px; padding:0 6px; border:1px solid var(--edge); border-radius:6px; font-size:12px; font-weight:700; color:#8c98ad; vertical-align:2px; white-space:nowrap; }
+    .tabbody .bk{ display:inline-block; width:40px; height:20px; line-height:20px; border-radius:4px; border:1px solid; font:700 13px 'Barlow Condensed',Arial,sans-serif; font-style:normal; color:#fff; text-shadow:0 1px 2px #000; }
+    .tabbody .formula{ padding:10px; text-align:center; font-weight:700; font-size:20px; color:#fff; background:rgba(255,184,0,.1); border:1px solid rgba(255,184,0,.4); border-radius:10px; }
     @media (max-width:640px){
-        .panel .tabs{ gap:5px; }
-        .panel .tbtn{ font-size:13px; padding:6px 8px; }
+        .panel .tabs{ grid-template-columns:repeat(4,minmax(0,1fr)); }
+        .panel .tbtn{ font-size:15px; }
+        .panel .tabbody{ font-size:16px; }
+    }
+    @media (max-height:520px){ .panel.help h1{ display:none; } .panel.help .inner{ padding-top:8px; padding-bottom:8px; } .panel.help .btns{ margin-top:8px; } .panel.help .btns button{ padding:6px 24px; } }
+    @media (max-width:640px){
         .panel .btns.stack{ max-width:100%; width:100%; box-sizing:border-box; padding:0 4px; }
         .panel .btns.stack button{ width:100%; max-width:100%; box-sizing:border-box; white-space:normal; line-height:1.15; padding:12px 14px; font-size:clamp(16px,4.5vw,22px); }
         .panel .btns.stack button.cta{ font-size:clamp(18px,5vw,24px); padding:14px 14px; }
@@ -346,9 +373,6 @@ window.bbTrack = function(name, params){
     }
     .panel .body ul.ico{ list-style:none; padding-left:0; }
     .panel .body ul.ico li{ margin:7px 0; }
-    .tag{ display:inline-block; padding:0 7px; border-radius:9px; font-weight:700; font-size:15px; color:#fff; margin-right:4px; }
-    .tag.good{ background:#2a6df4; box-shadow:0 0 6px 1px #3aa0ff; }
-    .tag.risk{ background:#c93a30; box-shadow:0 0 6px 1px #ff5a50; }
 
     /* ---------- misc ---------- */
     .panel input{ -webkit-user-select:text; user-select:text; width:100%; box-sizing:border-box; padding:10px 12px; text-align:center;
@@ -497,7 +521,7 @@ window.bbTrack = function(name, params){
 'use strict'
 
 /* =====================================================================
-   BLAST BREAKER   (v1.5)
+   BLAST BREAKER   (v1.6)
    - Every tunable number lives in CFG (below).
    - File map: CFG -> helpers -> audio -> sprites/pills -> state -> progress/
      trophies -> intro cards -> physics/scoring -> bricks & levels -> balls ->
@@ -532,7 +556,7 @@ const CFG = {
     /* ---------- lives & scoring ---------- */
     lives: 3, extraLifeEvery: 20000,
     basePoints: 10,                            // points per HP of a brick before modifiers
-    steelHp: 4,                                // steel is scored as this many HP
+    steelHp: 10,                                // steel is scored as this many HP (10 = 100 points)
     comboStep: 0.20, comboCap: 50,             // +20% per brick hit without touching the paddle, max +1000% (50 hits)
     levelBonusPerLevel: 100, levelBonusPerLife: 500,
     menuLevels: 20,                            // level buttons per page in the select menu
@@ -574,7 +598,7 @@ const CFG = {
     tntChanceStart: 0.075, tntChanceMin: 0.045,    // TNT share of bricks (falls with level)
     tntHp: 1.25,                                  // hit points of a TNT brick
     chainDelay: 0.125,                         // seconds between chained TNT detonations
-    specialChance: {red: 0.035, blue: 0.035, gun: 0.02, shield: 0.02},   // per-brick odds of each coloured brick (before difficulty)
+    specialChance: {red: 0.035, blue: 0.035, gun: 0.02, shield: 0.02},   // per-brick odds of each colored brick (before difficulty)
 
     /* ---------- lasers & shield ---------- */
     laserShots: 12, laserMax: 60,              // ammo per pill, and the most you can hold
@@ -614,7 +638,7 @@ const CFG = {
             speed: 140,                         // roaming hole speed (px/s)
             pillMult: 2},                       // pill drop chance multiplier
     driftRespawn: 1.5,                         // Event Horizon level: seconds before the next drifter enters
-    bhSec: 12, bhMax: 3,                       // lifetime, and how many may exist (the oldest is removed)
+    bhSec: 12, bhMax: 5,                       // lifetime, and how many may exist (the oldest is removed)
     bhRadius: 330, bhHorizon: 11,              // pull radius; swallow distance
     bhPull: 2200, bhPillPull: 1500,   // pull strength on balls / on pills
     bhMassExp: 0,                              // acceleration ~ mass^-exp: 1 = heavy balls resist (inertia), 0 = mass ignored, -1 = heavy balls pulled harder
@@ -622,7 +646,7 @@ const CFG = {
     bhEscapeLoss: 1,                           // share of the climb-out slowing that is applied: 1 = pure physics (exit speed = entry speed), 0 = speed gains are kept
 
     /* ---------- white holes (repel balls, pills, lasers; spit out the pills black holes ate) ---------- */
-    whSec: 12, whMax: 2, whRadius: 260,
+    whSec: 12, whMax: 5, whRadius: 260,
     whPush: 1600,                              // push (px/s^2) at half radius; grows ~1/distance toward the centre
     whSoft: 12,                                // distance where the push stops growing (keeps it finite)
     whCore: 18,                                // drawn size only
@@ -1072,9 +1096,9 @@ const PILLS = {
     paddleSmall: {g: 'paddle', dir: -1, color: '#ff3b30', icon: '➡️⬅️',   name: 'Narrow paddle', w: 7, bad: true},
     ballBig:     {g: 'size',   dir: 1,  color: '#4d94ff', icon: '🟡', iconSize: 27, chipSize: 22, name: 'Big ball',      w: 10},
     ballSmall:   {g: 'size',   dir: -1, color: '#ff3b30', icon: '🟡', iconSize: 11, chipSize: 10, name: 'Small ball',    w: 7, bad: true},
-    speedUp:     {g: 'speed',  dir: 1,  color: '#ff3b30', icon: '☄️',     name: 'Fast ball',     w: 7, bad: true},
-    speedDown:   {g: 'speed',  dir: -1, color: '#7fd0ff', icon: '🐢',     name: 'Slow ball',     w: 10},
-    massUp:      {g: 'mass',   dir: 1,  color: '#b8c4d8', icon: '⛏️',     name: 'Denser ball',   w: 8},
+    speedUp:     {g: 'speed',  dir: 1,  color: '#4d94ff', icon: '☄️',     name: 'Fast ball',     w: 7, mixed: true},
+    speedDown:   {g: 'speed',  dir: -1, color: '#4d94ff', icon: '🐢',     name: 'Slow ball',     w: 10, mixed: true},
+    massUp:      {g: 'mass',   dir: 1,  color: '#4d94ff', icon: '⛏️',     name: 'Denser ball',   w: 8},
     massDown:    {g: 'mass',   dir: -1, color: '#ff3b30', icon: '🪶',     name: 'Lighter ball',  w: 6, bad: true},
     sticky:      {k: 'sticky', color: '#c77dff', icon: '🧲',  name: 'Sticky paddle', w: 8, minLevel: CFG.unlock.sticky},
     fire:        {k: 'fire',   color: '#ff8a1f', icon: '🔥',  name: 'Fireball',      w: 8},
@@ -1084,7 +1108,7 @@ const PILLS = {
     laser:       {k: 'laser',  color: '#c77dff', icon: '🔫',  name: 'Lasers',        w: 8, minLevel: CFG.unlock.laser},
     shield:      {k: 'shield', color: '#3fe0f0', icon: '🛡️',  name: 'Safety net',    w: 7},
     lightning:   {k: 'bolt',   color: '#b0b8ff', icon: '⚡',  name: 'Lightning strike', w: 5},
-    doublePts:   {k: 'score',  color: '#ffc233', icon: '💰×2', name: 'Double points', w: 5},
+    doublePts:   {k: 'score',  color: '#ffc233', icon: '💰×2', name: 'Double points', w: 5, gold: true},
     blackhole:   {k: 'bhole',  color: '#ff3b30', icon: '🕳️',  name: 'Black hole',    w: 6, bad: true, minLevel: CFG.unlock.blackHole},
     whitehole:   {k: 'whole',  color: '#ffffff', icon: '☀️',  name: 'White hole',    w: 6, minLevel: CFG.unlock.whiteHole}
 }
@@ -1093,18 +1117,35 @@ const GROUP_PILLS = {paddle: ['paddleBig', 'paddleSmall'], size: ['ballBig', 'ba
 const iconFont = n => 'bold ' + n + 'px Arial, "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji", sans-serif'
 const glyphCount = str => [...str.replace(/\uFE0F/g, '')].length
 const iconPx = (icon, big) => { const n = glyphCount(icon); return big ? (n <= 1 ? 25 : n === 2 ? 21 : 15) : (n <= 1 ? 15 : n === 2 ? 13 : 11) }
+// border paint for a pill or HUD chip: half blue / half red (mixed), shiny gold, or the pill's own color
+function ringStyle(g, t, x, y, w, h){
+    if(!t.mixed && !t.gold) return t.color
+    const gr = g.createLinearGradient(x, y, x + w, t.gold ? y + h : y)
+    const stops = t.mixed ? [[0, '#4d94ff'], [0.5, '#4d94ff'], [0.5, '#ff3b30'], [1, '#ff3b30']]
+        : [[0, '#9a6400'], [0.22, '#ffd23f'], [0.38, '#fffbe0'], [0.52, '#ffc233'], [0.7, '#b87d00'], [0.85, '#ffe680'], [1, '#c99000']]
+    for(const [at, col] of stops) gr.addColorStop(at, col)
+    return gr
+}
+// four-point glint
+function sparkle(g, x, y, r){
+    g.beginPath(); g.moveTo(x, y - r)
+    g.quadraticCurveTo(x, y, x + r, y); g.quadraticCurveTo(x, y, x, y + r)
+    g.quadraticCurveTo(x, y, x - r, y); g.quadraticCurveTo(x, y, x, y - r)
+    g.fillStyle = '#fff'; g.fill()
+}
 function pillSprite(t){
     const c = mkCanvas(CFG.pillW * 2, CFG.pillH * 2), g = c.getContext('2d')
     g.setTransform(2, 0, 0, 2, 0, 0)
     rr(g, 2, 2, CFG.pillW - 4, CFG.pillH - 4, 15)
     const gr = g.createLinearGradient(0, 2, 0, CFG.pillH - 2)
-    gr.addColorStop(0, t.bad ? '#4a1519' : '#2c3447'); gr.addColorStop(1, t.bad ? '#1c0507' : '#0e1119')
+    gr.addColorStop(0, t.bad ? '#4a1519' : t.gold ? '#5a4308' : '#2c3447'); gr.addColorStop(1, t.bad ? '#1c0507' : t.gold ? '#1f1602' : '#0e1119')
     g.fillStyle = gr; g.fill()
-    g.lineWidth = 4; g.strokeStyle = t.color; g.stroke()                 // thick ring in the pill's colour
+    g.lineWidth = t.gold ? 4.6 : 4; g.strokeStyle = ringStyle(g, t, 2, 2, CFG.pillW - 4, CFG.pillH - 4); g.stroke()   // thick ring
     rr(g, 4.6, 4.6, CFG.pillW - 9.2, CFG.pillH - 9.2, 12.4)
-    g.lineWidth = 1; g.strokeStyle = 'rgba(255,255,255,.85)'; g.stroke() // white hairline for contrast
+    g.lineWidth = 1; g.strokeStyle = t.gold ? '#fff3b0' : 'rgba(255,255,255,.85)'; g.stroke() // hairline for contrast
     g.font = iconFont(t.iconSize || iconPx(t.icon, true)); g.textAlign = 'center'; g.textBaseline = 'middle'
     g.fillStyle = t.ink || '#fff'; g.fillText(t.icon, CFG.pillW / 2, CFG.pillH / 2 + 1)
+    if(t.gold){ sparkle(g, 11, 6, 5.5); sparkle(g, CFG.pillW - 10, CFG.pillH - 6, 4) }
     return c
 }
 function buildSprites(){
@@ -1113,6 +1154,9 @@ function buildSprites(){
     spr.glowFire  = glowSprite('255,110,20')
     spr.glowBlue  = glowSprite('70,150,255')
     spr.glowRed   = glowSprite('255,60,50')
+    spr.glowSplit = mkCanvas(64, 64)      // blue left half, red right half
+    spr.glowSplit.getContext('2d').drawImage(spr.glowBlue, 0, 0, 32, 64, 0, 0, 32, 64)
+    spr.glowSplit.getContext('2d').drawImage(spr.glowRed, 32, 0, 32, 64, 32, 0, 32, 64)
     spr.glowMag   = glowSprite('240,80,255')
     spr.glowGreen = glowSprite('80,255,120')
     spr.glowCyan  = glowSprite('60,220,240')
@@ -1206,7 +1250,7 @@ const ACH = [
     {id: 'pyro',        icon: '🧨', name: 'Pyromaniac',       desc: 'Detonate 20 TNT bricks in one level', prog: () => [stats.bestTnt, 20]},
     {id: 'pinball',     icon: '🧙‍♂️', name: 'Pinball Wizard',   desc: 'Have 10 balls in play at once', prog: () => [stats.bestBalls, 10]},
     {id: 'steel',       icon: '⚙️', name: 'Steel Breaker',    desc: 'Smash 5 steel bricks with full 10-power beams (all time)', prog: () => [stats.steel, 5]},
-    {id: 'fullstack',   icon: '📚', name: 'Full Stack',       desc: 'Max out a timed pill effect at 60 seconds'},
+    {id: 'fullstack',   icon: '⏳', name: 'Full Stack',       desc: 'Max out a timed pill effect at 60 seconds'},
     {id: 'ironstrike',  icon: '🔩', name: 'Iron Strike',      desc: 'Call down lightning by hammering steel with an iron ball'},
     {id: 'hungry',      icon: '🕳️', name: 'Galactic Devourer', desc: 'Watch black holes eat 50 pills (all time)', prog: () => [stats.eaten, 50]},
     {id: 'spat',        icon: '☀️', name: 'Second Helping',   desc: 'Catch a pill spat out by a white hole'},
@@ -1225,7 +1269,7 @@ const ACH = [
     {id: 'survivor',    icon: '🛟', name: 'Survivor',         desc: 'Bounce long enough to earn the endgame lightning strike (100 bounces)', prog: () => [stats.bestBounce, 100]},
     {id: 'rodeo',       icon: '🐎', name: 'Rodeo',            desc: 'Ride a 3x fast ball for 5 seconds without losing a life'},
     {id: 'cosmic',     icon: '🧿', name: 'Cosmic Intervention', desc: 'Stall for 20 seconds with a ball in play and make a black hole drift in'},
-    {id: 'geodesic',      icon: '💫', name: 'Geodesic',           desc: 'Break 3 bricks that sit above steel bricks with a curved laser shot (all time)', prog: () => [stats.geodesic, 3]},
+    {id: 'geodesic',      icon: '🌐', name: 'Geodesic',           desc: 'Break 3 bricks that sit above steel bricks with a curved laser shot (all time)', prog: () => [stats.geodesic, 3]},
     {id: 'popper',      icon: '💊', name: 'Pill Popper',      desc: 'Collect 2,000 pills (all time)', prog: () => [stats.pills, 2000]}
 ]
 /* tiered trophies: each tier is its own trophy. stat = a key in `stats` (all time, with progress bar) or a per-run value fed to statAch() */
@@ -1308,11 +1352,11 @@ const SKINS = [
     {id: 'inferno', name: 'Inferno', need: 40, a: '#ffe3b8', b: '#ff6a1a', c: '#7a1d00', edge: '#3a0c00', trail: '#ff7a18', hot: '#ffd24a'}
 ]
 const SKIN_POWERS = {
-    classic: 'Classic: paddle is 20% wider',
-    neon: 'Neon: safety net lasts 3s longer and each wire has 2 hp',
+    classic: 'Classic: Paddle is 20% wider',
+    neon: 'Neon: Safety net lasts 15s instead of 12s and each wire has 2 HP',
     gold: 'Gold: +20% brick points, and the Double points pill drops twice as often',
-    plasma: 'Plasma: green laser tracer lines (black and white holes included), and it holds 120 laser charges instead of 60',
-    inferno: 'Inferno: fireball lasts 50% longer (18s instead of 12s) and the Fireball pill drops twice as often'
+    plasma: 'Plasma: Green laser tracer lines when lasers are active. Holds 120 laser charges instead of 60',
+    inferno: 'Inferno: Fireball lasts 50% longer (18s instead of 12s) and the Fireball pill drops twice as often'
 }
 const skinOpen = s => trophyCount() >= s.need
 const skin = () => { const s = SKINS.find(x => x.id === settings.skin); return s && skinOpen(s) ? s : SKINS[0] }
@@ -1728,14 +1772,14 @@ function drawFloaters(){
 function addShake(a){ trauma = Math.min(1, trauma + a * (!settings.shake ? 0 : reduceMotion ? 0.25 : 1)) }
 
 /* ------------------------------- bricks ------------------------------- */
-const TIER = [null,   // brick colours by HP (1..4)
+const TIER = [null,   // brick colors by HP (1..4)
     {a: '#e2c08a', b: '#b98f55', edge: '#f3dcae', crack: '#4a2f12', chip: '#d9b27a'},   // 1 hit  – clay
     {a: '#4fa3a5', b: '#2e6f78', edge: '#8fd6d4', crack: '#0b2a30', chip: '#4a9aa0'},   // 2 hits – slate teal
     {a: '#7b78d0', b: '#4a4799', edge: '#b3b0f0', crack: '#15133a', chip: '#6c69c0'},   // 3 hits – iron violet
     {a: '#3d3f50', b: '#20212b', edge: '#c9a227', crack: '#f2f2fa', chip: '#555870'}    // 4 hits – obsidian
 ]
 
-const KIND = {   // colours of special bricks
+const KIND = {   // colors of special bricks
     red:    {a: '#e5484d', b: '#8f1d22', edge: '#ff9a9a', crack: '#2b0507', chip: '#d63a3f'},   // drops a debuff pill
     blue:   {a: '#3f8cff', b: '#1b4aa6', edge: '#9cc4ff', crack: '#06142e', chip: '#3a7ef0'},   // drops a buff pill
     gun:    {a: '#b04be0', b: '#6a1f94', edge: '#e2a8ff', crack: '#230638', chip: '#a23fd2'},   // drops lasers
@@ -1749,9 +1793,9 @@ const VC = CFG.patternCols      // patterns are designed on this many virtual co
 // LEVEL PATTERNS (level N uses pattern N, repeating every 20).
 // fn(row, virtualCol, rows) -> true where a brick goes. Optional: bias (extra HP), forceKind (fixed brick type),
 // forceKindPhys (same, on real columns), splitWorms (wormholes above/below the divider), guards (castle turrets), drift (endless black holes).
-/* BRICK COLOUR LAYOUT. Brick colour = HP tier (1 clay-yellow, 2 teal-green, 3 violet-purple, 4 obsidian). Each pattern has a rank(row, col, rows):
+/* BRICK COLOR LAYOUT. Brick color = HP tier (1 clay-yellow, 2 teal-green, 3 violet-purple, 4 obsidian). Each pattern has a rank(row, col, rows):
    a higher rank means a harder brick. Bricks with the same rank form one band; bands are filled from the easiest tier up, using the same tier
-   mix that the level/difficulty used to roll at random, so difficulty is unchanged but the colours now form tidy bands. TNT, steel and the
+   mix that the level/difficulty used to roll at random, so difficulty is unchanged but the colors now form tidy bands. TNT, steel and the
    red / blue / gun / shield bricks stay randomly scattered. Default: easy at the bottom, hard at the top. */
 const rankBottomUp = (r, c, R) => R - 1 - r
 function bridgeCell(r, c, R){                    // 'pylon' | 'deck' | 'cable' | 'hanger' | null
@@ -1777,7 +1821,7 @@ const PATTERNS = [
     {name: 'Diamond',       fn: (r, c, R) => Math.abs(c - (VC - 1) / 2) / (VC / 2) + Math.abs(r - (R - 1) / 2) / (R / 2) <= 1,
                              rank: (r, c, R) => Math.floor((1 - (Math.abs(c - (VC - 1) / 2) / (VC / 2) + Math.abs(r - (R - 1) / 2) / (R / 2))) * 6)},   // yellow rim, purple core
     {name: 'Tidal',         fn: (r, c) => r >= Math.round(2 + 2 * Math.sin(c * 0.45)),
-                             rank: (r, c) => Math.round(2 + 2 * Math.sin(c * 0.45)) - r},   // colour bands follow the wave, hardest at the crest
+                             rank: (r, c) => Math.round(2 + 2 * Math.sin(c * 0.45)) - r},   // color bands follow the wave, hardest at the crest
     {name: 'Fortress',      fn: (r, c, R) => r < 2 || r >= R - 2 || c < 3 || c >= VC - 3 || (c >= 11 && c <= 18 && r >= 3 && r <= R - 4),
                              rank: (r, c, R) => ((r < 2 || r >= R - 2 || c < 3 || c >= VC - 3) ? 100 : 0) + (R - 1 - r)},   // armoured outer frame, softer core
     {name: 'Funnel',        fn: (r, c, R) => Math.abs(c - (VC - 1) / 2) < (R - r) / R * VC / 2 + 1, rank: rankBottomUp},
@@ -1812,9 +1856,9 @@ const PATTERNS = [
         return r >= 4
     }, rank: (r, c, R) => { const m = Math.min(c, VC - 1 - c); return (m <= 4 ? 200 : m >= 11 ? 100 : 0) + (R - 1 - r) }},   // curtain wall easy, keep tougher, towers hardest
     {name: 'Chevrons',      fn: (r, c) => (r + Math.round(Math.abs(c - (VC - 1) / 2))) % 4 < 2,
-                             rank: (r, c) => -Math.floor((r + Math.round(Math.abs(c - (VC - 1) / 2))) / 4)},   // each V-stripe is one colour
+                             rank: (r, c) => -Math.floor((r + Math.round(Math.abs(c - (VC - 1) / 2))) / 4)},   // each V-stripe is one color
     {name: 'Crossfire',     fn: (r, c, R) => Math.abs(c * (R - 1) / (VC - 1) - r) < 2.2 || Math.abs((VC - 1 - c) * (R - 1) / (VC - 1) - r) < 2.2,
-                             rank: (r, c, R) => Math.floor((1 - (Math.abs(c - (VC - 1) / 2) / (VC / 2) + Math.abs(r - (R - 1) / 2) / (R / 2))) * 6)},   // colour rings around the crossing
+                             rank: (r, c, R) => Math.floor((1 - (Math.abs(c - (VC - 1) / 2) / (VC / 2) + Math.abs(r - (R - 1) / 2) / (R / 2))) * 6)},   // color rings around the crossing
     // solid field cut into vertical lanes by steel columns; only the top two rows connect them
     {name: 'Gauntlet',      fn: () => true, guards: true, rank: rankBottomUp, forceKind: (r, c) => (r >= 2 && c % 6 === 5) ? 'steel' : null},
     // 20: a black hole drifts across left to right, and another one follows forever
@@ -1851,7 +1895,7 @@ function genCracks(w, h, seed){
     ]
 }
 
-// damage cracks: 3 stages, shown as HP drops (clipped to the brick); col = colour of the crack line
+// damage cracks: 3 stages, shown as HP drops (clipped to the brick); col = color of the crack line
 function drawCracks(g, b, x, y, w, h, col){
     const dmg = b.maxHp - b.hp
     if(!(dmg > 0)) return
@@ -1983,7 +2027,7 @@ function buildLevel(){
             bricks.push(b)
         }
     }
-    // colour bands: group bricks by rank, easiest first, and give each whole band a tier so that the overall tier mix matches the level's difficulty
+    // color bands: group bricks by rank, easiest first, and give each whole band a tier so that the overall tier mix matches the level's difficulty
     {
         const cells = bricks.filter(b => !b.tnt && !b.steel), groups = new Map()
         for(const b of cells){ if(!groups.has(b.rk)) groups.set(b.rk, []); groups.get(b.rk).push(b) }
@@ -2568,12 +2612,12 @@ function spawnPill(x, y, cat, forceKey){
             const t = PILLS[k]
             let w = t.w
             if(t.minLevel && level < t.minLevel) w = 0   // pill not unlocked yet (CFG.unlock)
-            if(cat === 'bad' && !t.bad) w = 0
+            if(cat === 'bad' && !t.bad && !t.mixed) w = 0
             if(cat === 'good' && t.bad) w = 0
             if(t.bad) w *= 1 + 0.1 * (level - 1)
             if(k === 'doublePts' && skin().id === 'gold') w *= 2            // gold: Double points pill drops twice as often
             if(k === 'fire' && skin().id === 'inferno') w *= 2             // inferno: Fireball pill drops twice as often
-            w *= t.bad ? 1 / DIFFS[diff].boost : DIFFS[diff].boost
+            w *= t.mixed ? 1 : t.bad ? 1 / DIFFS[diff].boost : DIFFS[diff].boost
             if(k === 'multi'){
                 if(balls.length >= CFG.multiStopAt) w = 0
                 else w *= (1 - balls.length / CFG.multiStopAt) * (hasMulti ? 0.3 : 1)
@@ -2671,7 +2715,7 @@ function collect(p){
         case 'whole': addWhiteHole(); break
     }
     applyEffects(t.g === 'speed')           // a speed pill wipes any black-hole speed change; other pills leave it alone
-    floater(clamp(p.x, 80, W - 80), padY - 28, t.name, t.bad ? '#ff8a80' : '#9fd0ff', 20, 1.1)
+    floater(clamp(p.x, 80, W - 80), padY - 28, t.name, t.bad ? '#ff8a80' : t.gold ? '#ffd23f' : t.mixed ? '#d9b8ff' : '#9fd0ff', 20, 1.1)
     for(let i = 0; i < 8; i++) spark(p.x, padY, rand(-Math.PI, 0), rand(100, 300), 0.4, t.color)
     Snd.play(t.bad ? 'bad' : 'good')
 }
@@ -3464,8 +3508,8 @@ function showMenu(){ mpEnd(); clearRun()                  // TITLE SCREEN (leavi
     for(const pair of [[kids[2], kids[3]]]){
         const row = document.createElement('div'); row.className = 'sec'; pair.forEach(k => row.appendChild(k)); bx.appendChild(row)
     }
-    const ver = document.createElement('div'); ver.className = 'ver'; ver.title = 'Blast Breaker v1.5'
-    ver.innerHTML = '<span>Blast Breaker v1.5</span><span>·</span><span>© 2026</span><span>·</span><a href="mailto:6figurelogic@gmail.com?subject=Blast%20Breaker%20feedback" target="_blank" rel="noopener" id="fbLink">Feedback</a>'
+    const ver = document.createElement('div'); ver.className = 'ver'; ver.title = 'Blast Breaker v1.6'
+    ver.innerHTML = '<span>Blast Breaker v1.6</span><span>·</span><span>© 2026</span><span>·</span><a href="mailto:6figurelogic@gmail.com?subject=Blast%20Breaker%20feedback" target="_blank" rel="noopener" id="fbLink">Feedback</a>'
     $('pBtns').after(ver)
     $('fbLink').addEventListener('click', () => trk('feedback_click'))
     wireChaos()
@@ -3763,92 +3807,145 @@ function showTrophies(){
     $('skins').querySelectorAll('.skin').forEach(el => { for(const ev of ['mouseenter', 'click']) el.addEventListener(ev, () => showPower(el.dataset.s)) })
 }
 
-// tabbed how-to-play screen. Level notes read CFG.unlock so they stay correct; data-desk / data-mob rows are filtered per device
+// tabbed how-to-play screen. Level numbers and most values are read from CFG so they stay correct.
+// The "Score" column of the Pills tab is typed by hand: keep it in step with scoreMods()
 function showHelp(back){                    // back: where Back returns to (the pause menu); default is the title screen
     trk('help_open', {from_state: state})
     if(!back) state = 'menu'                // opened from pause the run stays paused
+    const touch = wantMobile() || lastPointerType === 'touch'
+    const lvl = n => n > 1 ? '<span class="lv">Level ' + n + '+</span>' : ''
+    const sec = title => '<h3>' + title + '</h3>'
+    const table = (rows, head) => '<table>' + (head ? '<tr>' + head.map((t, i) => '<th class="' + (i === 0 ? 'ic' : i === 2 ? 'num' : '') + '">' + t + '</th>').join('') + '</tr>' : '') + rows.join('') + '</table>'
+    // one row: picture, bold name, short description, optional score change
+    const row = (icon, name, text, num) => '<tr><td class="ic">' + icon + '</td><td><b>' + name + '</b>' + text + '</td>' +
+        (num === undefined ? '' : '<td class="num' + (num[0] === '+' ? ' up' : num[0] === '−' ? ' down' : '') + '">' + num + '</td>') + '</tr>'
+    const pill = (key, text, num, level) => row('<img src="' + spr.pill[key].toDataURL() + '" alt="">', PILLS[key].name + lvl(level || 1), text, num)
+    const brick = (pal, mark) => '<i class="bk" style="background:linear-gradient(180deg,' + pal.a + ',' + pal.b + ');border-color:' + pal.edge + '">' + (mark || '') + '</i>'
+    const U = CFG.unlock, G = CFG.guard
+
     const TABS = [
-        ['Basics', '🎮', `<ul class="ico">
-            <li data-desk>🖱️ <b>Move</b> with the mouse. ⬅️➡️ keys work too.</li>
-            <li data-desk>🚀 <b>Click</b> to launch, or to release from a sticky paddle (🧲).</li>
-            <li data-desk>⏸️ <b>Esc</b> / <b>P</b> pause &nbsp;·&nbsp; 🔇 <b>M</b> mute</li>
-            <li data-mob>👆 <b>Drag</b> to move the paddle.</li>
-            <li data-mob>⬆ <b>Swipe up</b> to launch, or to release from a sticky paddle (🧲).</li>
-            <li>🧲 A ball held for <b>${CFG.hogSec}s</b> is released automatically and costs ${CFG.hogCost} magnets.</li>
-            <li data-mob>🔫 <b>Tap</b> to fire lasers · <b>press and hold</b> to charge a super beam.</li>
-            <li data-mob>⏸ Use the <b>pause</b> button at the top left.</li>
-            <li>⏱️ After a BALL LOST, the new ball launches by itself after ${CFG.autoLaunchSec}s.</li>
-            <li>🏁 Break every <b>breakable</b> brick to clear the level.</li></ul>`],
-        ['Bricks', '🧱', `<ul class="ico">
-            <li>🟨🟩🟪⬛ <b>Normal:</b> 1 to 4 hp. Cracks indicate damage.</li>
-            <li>⚙️ <b>Steel</b> <span class="dim">(level ${CFG.unlock.steel}+)</span>: can only be broken by ⚡ or a full laser at max power (see Lasers tab).</li>
-            <li>🟥 <b>Red Brick (−):</b> drops a <span class="hot">dangerous</span> pill.</li>
-            <li>🟦 <b>Blue Brick (+):</b> drops a <span class="hot">helpful</span> pill.</li>
-            <li>🧨 <b>TNT:</b> blows up the bricks around it (except steel).</li>
-            <li>🔫 <b>Gun</b> <span class="dim">(level ${CFG.unlock.laser}+)</span>: drops lasers. &nbsp; 🛡️ <b>Shield:</b> drops a safety net.</li>
-            <li>🌀 <b>Wormhole</b> <span class="dim">(level ${CFG.unlock.worm}+)</span>: teleports the ball to another wormhole.</li></ul>`],
-        ['Pills', '💊', `<ul class="ico">
-            <li>💊 <b>Catch</b> falling pills with the paddle. Each pickup adds 12s (max 60s). Size, speed, paddle and material pills stack up to 3 times.</li>
-            <li>⬅️➡️ Wide paddle &nbsp; ➡️⬅️ Narrow paddle</li>
-            <li>  <span style="font-size: 24px;">🟡</span> Big ball &nbsp;   <span style="font-size: 12px;">🟡</span> Small ball</li>
-            <li>🐢 Slow &nbsp; ☄️ Fast &nbsp; ⛏️ Heavy &nbsp; 🪶 Light</li>
-            <li>🧲 Sticky <span class="dim">(level ${CFG.unlock.sticky}+)</span> &nbsp; 🔥 Fireball &nbsp; 🟡<b style="color:#ffd23f">3x</b> Multi-ball &nbsp; 🛡️ Safety net</li>
-            <li>🧨 Demolition Squad: ball becomes a 💣 with 0 power. It arms bricks as TNT; hit armed TNT to detonate.</li>
-            <li>⚡ Lightning &nbsp; 💰×2 Double points (stacks to ×8) &nbsp; 🔫 Lasers <span class="dim">(level ${CFG.unlock.laser}+)</span> &nbsp; 🟢+1 Extra ball (rare)</li>
-            <li>🕳️ Black hole <span class="dim">(level ${CFG.unlock.blackHole}+)</span> &nbsp; ☀️ White hole <span class="dim">(level ${CFG.unlock.whiteHole}+)</span></li></ul>`],
-        ['Damage', '💥', `<ul class="ico">
-            <li>💪 <b>Bigger, heavier</b> ball = harder hit. <b>Speed counts squared</b>: twice as fast = four times the damage, however the speed changed (pills, black holes, trampling, level). Smaller, slower, lighter = weaker. <b>Angle matters</b>: a square-on hit does full damage, a glancing one less (cosine of the angle).</li>
-            <li>🫯 Hit hard enough and the ball <b>tramples</b> straight through a brick.</li>
-            <li>🔋 Each trampled brick <b>drains</b> the ball's power. It refills after 1s with no breakable-brick hits, or on a paddle touch.</li>
-            <li>📟 <b>dmg</b> at the top of the screen shows your live power.</li>
-            <li>🔥 Fireball burns through all bricks (except steel).</li>
-            <li>🔥 🪵 Fire burns away at Wooden balls (causes them to gradually shrink)</li>
-            <li>🔥 ⚪ Fire causes foam balls to swell (gradually grow)</li></ul>`],
-        ['Lasers', '🔫', `<ul class="ico">
-            <li data-desk>🔫 <b>Click</b> or <b>Space</b> to fire lasers.</li>
-            <li data-mob>🔫 <b>Tap</b> to fire lasers.</li>
-            <li>🔫 Each pill gives ${CFG.laserShots} shots. You can hold at most <b>${CFG.laserMax}</b> (120 with the Plasma paddle).</li>
-            <li>⏳ <b>Hold</b> to charge: +1 power per second, up to 10 (uses up that many lasers).</li>
-            <li>🚀 <b>Release</b> to fire twin beams. Damage = power.</li>
-            <li>🪫 Each brick it breaks drains the beam by that brick's HP.</li>
-            <li>⚡ <b>Full 10 power</b> is unstoppable: destroys the whole column, <b>INCLUDING STEEL</b></li></ul>`],
-        ['Hazards', '☄️', `<ul class="ico">
-            <li>🕳️ <b>Black holes</b> <span class="dim">(level ${CFG.unlock.blackHole}+)</span> act as a gravity well for balls, pills and even lasers.  They can eat pills but never the ball or a laser.</li>
-            <li>☀️ <b>White holes</b> <span class="dim">(level ${CFG.unlock.whiteHole}+)</span> repel everything. Spits out every pill the black holes ate.</li>
-            <li>⚡ <b>Lightning:</b> with under 10 bricks left, a free strike every 100 bounces off walls, ceiling and bricks (paddle hits don't count).</li>
-            <li>🌀 Wormholes keep your speed and combo.</li>
-            <li>👽 <b>Turrets</b> <span class="dim">(Castle, steel levels)</span> fire green bolts that <b>freeze your paddle for ${CFG.guard.freeze}s</b>. A laser hit <b>stuns a turret for ${CFG.guard.stun}s</b> (full 10-power beam: <b>${CFG.guard.beamStun}s</b>) and interrupts its charge. Black and white holes bend their bolts too, and a bolt that hits a turret <b>destroys it</b>. Nothing else can destroy them.</li></ul>`],
-        ['Score', '🏆', `<ul class="ico">
-            <li>🧱 Bricks give <b>10 pts per HP</b>. A 4-HP brick = 40.</li>
-            <li>🧮 Your <b>multiplier</b> (top of screen) changes with active pills.</li>
-            <li>😈 Risky pills <span class="hot">add</span> to it. 😇 Helpful pills <span class="dim">lower</span> it, except 💰 Double points, which doubles it.</li>
-            <li>💫 <b>Combo:</b> each brick hit without touching the paddle adds <b class="hot">+20%</b> (max +1000% at 50 hits). Each ball has its own combo.</li>
-            <li>🎁 Clear a level for a bonus, plus extra for unused lives.</li>
-            <li>💯 Clear all bricks including steel for an extra point bonus.</li>
-            <li data-desk>📋 Pause (P) to see your full stats and total multiplier.</li>
-            <li data-mob>📋 Pause (⏸) to see your full stats and total multiplier.</li>
-            <li>⭐ Clear a level without losing a life for 3 stars. </li>
-            <li>🏆 Trophies unlock new paddle styles.</li></ul>`]
+        ['Basics', () =>
+            sec('Goal') + table([
+                row('🏁', 'Clear the level', 'Break every brick. Steel is optional.'),
+                row('🟡', 'Keep the ball alive', 'You lose a ball when the last one in play drops off the screen.')]) +
+            sec('Controls') + table(touch ? [
+                row('👆', 'Move', 'Drag anywhere.'),
+                row('⬆️', 'Launch or release', 'Swipe up.'),
+                row('🔫', 'Fire lasers', 'Tap. Press and hold to charge.'),
+                row('⏸️', 'Pause', 'Button at the top left.')
+            ] : [
+                row('🖱️', 'Move', 'Mouse or <kbd>←</kbd> <kbd>→</kbd>'),
+                row('🚀', 'Launch or release', 'Click.'),
+                row('🔫', 'Fire lasers', 'Click or <kbd>Space</kbd> <br> Hold to charge.'),
+                row('⏸️', 'Pause', '<kbd>Esc</kbd> or <kbd>P</kbd>'),
+                row('🔇', 'Toggle Sound', '<kbd>M</kbd>')]) +
+            sec('Automatic launches') + table([
+                row('⏱️', 'After a lost ball', 'If left alone, the new ball launches by itself after ' + CFG.autoLaunchSec + 's.'),
+                row('🧲', 'Sticky paddle', 'A ball held for ' + CFG.hogSec + 's is released, at a cost of ' + CFG.hogCost + ' sticky charges.')]) +
+            sec('Settings') + '<p>Adjust music and sound effects, paddle sensitivity, screen shake, bright flashes and intro cards.</p>' +
+            '<button class="alt setbtn" id="helpSet">⚙️ Settings</button>'],
+
+        ['Bricks', () =>
+            sec('Normal bricks') + '<p>HP is the damage needed to break a brick. <br> A standard ball on level 1 does 1 damage with a square hit, and less with a glancing one.</p>' +
+            table([1, 2, 3, 4].map(hp => row(brick(TIER[hp]), hp + ' HP', 'Needs ' + hp + ' damage.' + (hp === 4 ? ' The toughest brick.' : '')))) +
+            sec('Special bricks') + table([
+                row(brick(KIND.red, '−'), 'Red', '2 HP.  Drops a harmful or mixed pill.'),
+                row(brick(KIND.blue, '+'), 'Blue', '2 HP.  Drops a helpful or mixed pill.'),
+                row(brick({a: '#e2574a', b: '#8e1c14', edge: '#ff9a9a'}, 'TNT'), 'TNT', '1.25HP  Destroys its neighbours and damages the next ring out.'),
+                row(brick(KIND.gun, '🔫'), 'Gun' + lvl(U.laser), '2 HP.  Drops a Lasers pill.'),
+                row(brick(KIND.shield, '🛡️'), 'Shield', '2 HP.  Drops a Safety net pill.'),
+                row(brick(KIND.steel), 'Steel' + lvl(U.steel), 'Only lightning or a full power laser beam breaks it.'),
+                row('🌀', 'Wormhole' + lvl(U.worm), 'Sends the ball to another wormhole.')])],
+
+        ['Damage', () =>
+            '<div class="formula">Damage = weight × speed² × angle</div>' +
+            sec('What makes a hit stronger') + table([
+                row('⚖️', 'Weight', 'Bigger and denser balls hit harder.'),
+                row('☄️', 'Speed', 'Faster balls hit harder.'),
+                row('📐', 'Angle', 'A perpendicular hit does full damage, a glancing one does less.')]) +
+            sec('Ball materials · set by density pills') + table(Object.keys(MATERIALS).map(Number).sort((a, b) => a - b).map(k =>
+                row('<img src="' + spr.mat[k].toDataURL() + '" alt="" style="width:22px">', MATERIALS[k], '', '×' + CFG.massTable[k]))) +
+            sec('Trampling') + table([
+                row('🚜', 'Plough through', 'A strong enough hit goes straight through a brick without bouncing.'),
+                row('🔋', 'Power drain', 'Each trampled brick drains the ball damage power. <br> Power returns on a paddle touch, or after ' + CFG.powerResetSec + 's without hitting a brick.'),
+                row('📟', 'DMG readout', 'The top of the screen shows your current power.')]) +
+            sec('Fireball') + table([
+                row('🔥', 'Fire ball', 'Burns through every brick except steel.'),
+                row('🪵', 'Wooden ball', 'When on fire, burns away, slowly shrinking.'),
+                row('⚪', 'Foam ball', 'When on fire, swells, slowly growing.')])],
+
+
+        ['Pills', () =>
+            '<p>Timed pills last ' + CFG.effectSec + 's. Catching another adds ' + CFG.effectSec + 's, up to ' + CFG.effectCapSec + 's. <br> Opposite pills remove one stack but still add time. <br> Border color: blue is helpful, red is harmful, half and half is both.</p>' +
+            sec('Paddle and ball · stack up to ' + CFG.maxStack) + table([
+                pill('paddleBig', 'Catches more.', '−0.2'),
+                pill('paddleSmall', 'Catches less.', '+0.5'),
+                pill('ballBig', 'Hits harder.', '−0.2'),
+                pill('ballSmall', 'Hits softer.', '+0.3'),
+                pill('speedDown', 'Easier to follow, hits softer.', '−0.2'),
+                pill('speedUp', 'Harder to follow, hits harder.', '+0.5'),
+                pill('massUp', 'Heavier ball, hits harder.', '−0.2'),
+                pill('massDown', 'Lighter ball, hits softer.', '+0.4')], ['Pill', 'Effect', 'Multiplier']) +
+            sec('Power-ups') + table([
+                pill('fire', 'Burns straight through every brick except steel.', '−0.4'),
+                pill('tntTouch', 'The ball turns bricks into TNT. Hit TNT again to set it off.', '−0.2'),
+                pill('doublePts', 'Doubles your points. Stacks up to three times (×8).', '×2'),
+                pill('shield', CFG.shieldCharges + ' wires under the paddle deflect falling balls.', ''),
+                pill('sticky', 'Catch and aim the ball. 3 releases per pill.', '', U.sticky),
+                pill('laser', CFG.laserShots + ' shots per pill.', '', U.laser),
+                pill('multi', 'Every ball splits into three.', ''),
+                pill('extra', 'One more ball in reserve. Rare.', ''),
+                pill('lightning', CFG.strikeCount + ' bolts hit random bricks, steel included.', ''),
+                pill('blackhole', 'Summons a black hole (see Hazards).', '', U.blackHole),
+                pill('whitehole', 'Summons a white hole (see Hazards).', '', U.whiteHole)], ['Pill', 'Effect', 'Multiplier'])],
+
+
+        ['Lasers', () =>
+            sec('Firing' + lvl(U.laser)) + table([
+                row('🔫', 'Single shot', (touch ? 'Tap' : 'Click or press <kbd>Space</kbd>') + ' to fire a twin shot.'),
+                row('⏳', 'Charge', 'Hold to gain 1 power per second, up to 10. Each point uses 1 shot.'),
+                row('🚀', 'Super beam', 'Release to fire. Each brick broken drains the beam by its HP.'),
+                row('⚡', 'Full power', 'A 10 power beam clears its whole column, <b style="display:inline;font-size:inherit">steel included</b>.')]) +
+            sec('Ammo') + table([
+                row('📦', 'Per pill', CFG.laserShots + ' shots.'),
+                row('🎒', 'Maximum', CFG.laserMax + ' shots, or 120 with the Plasma paddle.')])],
+
+        ['Hazards', () =>
+            sec('Space') + table([
+                row('🕳️', 'Black hole' + lvl(U.blackHole), 'Pulls balls, pills and lasers. It can swallow pills, never balls.'),
+                row('☀️', 'White hole' + lvl(U.whiteHole), 'Pushes everything away and spits out swallowed pills.'),
+                row('⌛', 'Stalled ball' + lvl(U.blackHole), 'After ' + CFG.idleBhSec + 's with no brick or paddle hit, a black hole drifts in.')]) +
+            sec('Turrets · Castle and some steel levels') + table([
+                row('👽', 'Green bolts', 'A hit freezes your paddle for ' + G.freeze + 's.'),
+                row('🔫', 'Stun', 'A laser stops a turret for ' + G.stun + 's, a full power beam for ' + G.beamStun + 's.'),
+                row('↩️', 'Destroy', 'Bend a bolt into a turret using a black or white hole. Worth 5,000.')]) +
+            sec('Last few bricks') + table([
+                row('⚡', 'Free lightning', 'Under ' + CFG.endgameBricks + ' bricks left, every ' + CFG.endgameBounces + ' bounces off walls or bricks calls a strike.')])],
+
+        ['Score', () =>
+            sec('Points') + table([
+                row('🧱', 'Bricks', CFG.basePoints + ' points per HP. Steel is worth ' + CFG.basePoints * CFG.steelHp + '.'),
+                row('💫', 'Combo', 'Each brick hit since the last paddle touch adds ' + Math.round(CFG.comboStep * 100) + '%, up to ' + Math.round(CFG.comboCap * CFG.comboStep * 100) + '%.'),
+                row('🧮', 'Multiplier', 'Harmful pills raise it, helpful pills lower it. ' + (touch ? 'Pause' : 'Pause (<kbd>P</kbd>)') + ' to see it.')]) +
+            sec('Level clear bonus') + table([
+                row('🏁', 'Level', CFG.levelBonusPerLevel + ' × level number.'),
+                row('⚪', 'Balls left', CFG.levelBonusPerLife + ' for each.'),
+                row('⚙️', 'Perfect clear', '500 per steel brick, if you break them all.')]) +
+            sec('Rewards') + table([
+                row('🟢', 'Extra ball', 'One every ' + fmt(CFG.extraLifeEvery) + ' points.'),
+                row('⭐', 'Stars', '3 for no lives lost, 2 for one, 1 otherwise.'),
+                row('🏆', 'Trophies', 'Unlock new paddles.')])]
     ]
     let h = '<div class="tabs">'
-    TABS.forEach((t, i) => { h += '<button class="tbtn' + (i ? '' : ' on') + '" data-t="' + i + '">' + t[1] + ' ' + t[0] + '</button>' })
-    h += '</div><div class="tabbody" id="tabBody">' + TABS[0][2] + '</div>'
-    panel('How to play', '', h, [{label: '← Back', alt: true, nolock: true, fn: back || showMenu}], {cls: 'wide'})
-    const tbody = $('tabBody'); let mh = 0
-    TABS.forEach(t => { tbody.innerHTML = t[2]; mh = Math.max(mh, tbody.offsetHeight) })
-    const isMob = wantMobile() || lastPointerType === 'touch'
-    const filterTab = html => {
-        const d = document.createElement('div'); d.innerHTML = html
-        d.querySelectorAll(isMob ? '[data-desk]' : '[data-mob]').forEach(n => n.remove())
-        return d.innerHTML
-    }
-    TABS.forEach(t => { t[2] = filterTab(t[2]) })
-    tbody.style.minHeight = mh + 'px'; tbody.innerHTML = TABS[0][2]
+    TABS.forEach((t, i) => { h += '<button class="tbtn' + (i ? '' : ' on') + '" data-t="' + i + '">' + t[0] + '</button>' })
+    h += '</div><div class="tabbody" id="tabBody">' + TABS[0][1]() + '</div>'
+    panel('How to play', '', h, [{label: '← Back', alt: true, nolock: true, fn: back || showMenu}], {cls: 'help'})
+    $('tabBody').addEventListener('click', e => { if(e.target.closest('#helpSet')) showSettings(() => showHelp(back)) })
     const tb = $('pBody').querySelectorAll('.tbtn')
     tb.forEach(el => el.addEventListener('click', () => {
         tb.forEach(x => x.classList.toggle('on', x === el))
         const bd = $('tabBody'); bd.classList.remove('fade'); void bd.offsetWidth
-        bd.innerHTML = TABS[+el.dataset.t][2]; bd.classList.add('fade')
+        bd.innerHTML = TABS[+el.dataset.t][1](); bd.scrollTop = 0; bd.classList.add('fade')
     }))
 }
 function muteLabel(){ return Snd.muted ? '🔇' : '🔊' }
@@ -4357,7 +4454,7 @@ function drawBalls(){
     // impact look follows each ball's live power (so black-hole speed and trample drain show up too): heavier = brighter
     for(const b of balls){ b.hk = clamp(Math.log2(Math.max(ballPower(b), 0.125)) / 3, -1, 1); b.hv = Math.max(0, b.hk); b.hs = Math.max(0, clamp(Math.log2(Math.max(grossPower(b), 0.125)) / 3, -1, 1)) }   // hs = halo size, from undrained power so a trampling ball's glow does not shrink
     const matteBall = !fire && [-3, -2, -1, 1].includes(netOf('mass'))      // dull materials: no golden glow or trail
-    const greyTrail = matteBall && netOf('mass') !== 1                        // stone keeps the paddle's trail colour
+    const greyTrail = matteBall && netOf('mass') !== 1                        // stone keeps the paddle's trail color
     // trails
     if(balls.length <= 10){
         g.globalCompositeOperation = 'lighter'
@@ -4397,10 +4494,19 @@ function drawPills(){
     g.globalCompositeOperation = 'lighter'
     for(const p of pills){
         const pulse = 0.65 + 0.35 * Math.sin(p.age * 6)
-        drawGlow(p.type.bad ? spr.glowRed : spr.glowBlue, p.x, p.y, 120, 0.55 * pulse + 0.25)
+        drawGlow(p.type.bad ? spr.glowRed : p.type.mixed ? spr.glowSplit : p.type.gold ? spr.glowGold : spr.glowBlue, p.x, p.y, 120, 0.55 * pulse + 0.25)
     }
     g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1
-    for(const p of pills) g.drawImage(spr.pill[p.key], p.x - CFG.pillW / 2, p.y - CFG.pillH / 2, CFG.pillW, CFG.pillH)
+    for(const p of pills){
+        const x = p.x - CFG.pillW / 2, y = p.y - CFG.pillH / 2
+        g.drawImage(spr.pill[p.key], x, y, CFG.pillW, CFG.pillH)
+        if(!p.type.gold || reduceMotion) continue
+        const s = x - 30 + (p.age * 90) % (CFG.pillW + 90)      // a band of light sweeps across, then pauses
+        g.save(); rr(g, x + 2, y + 2, CFG.pillW - 4, CFG.pillH - 4, 15); g.clip()
+        g.globalCompositeOperation = 'lighter'; g.fillStyle = 'rgba(255,240,170,.4)'
+        g.beginPath(); g.moveTo(s + 10, y); g.lineTo(s + 22, y); g.lineTo(s + 12, y + CFG.pillH); g.lineTo(s, y + CFG.pillH); g.closePath(); g.fill()
+        g.restore()
+    }
 }
 
 // single laser bolts
@@ -4600,7 +4706,7 @@ function drawBrickOverlays(){
 // active-effect chips for the HUD (icon + stack / time left)
 function chipList(){
     const out = []
-    const add = (key, txt, left, total = 30) => out.push({key, icon: PILLS[key].icon, chipSize: PILLS[key].chipSize, txt, color: PILLS[key].color, frac: left === undefined ? 1 : left / total})
+    const add = (key, txt, left, total = 30) => out.push({key, icon: PILLS[key].icon, chipSize: PILLS[key].chipSize, txt, color: PILLS[key].color, type: PILLS[key], frac: left === undefined ? 1 : left / total})
     for(const g in effects){
         const net = netOf(g)
         if(!net) continue
@@ -4623,8 +4729,8 @@ function chipList(){
 // one effect chip
 function drawChip(g, c, x, y, cw, ch){
             rr(g, x, y, cw, ch, 13); g.fillStyle = 'rgba(14,17,25,.92)'; g.fill()
-            g.lineWidth = 2.5; g.strokeStyle = c.color; g.stroke()
-            g.fillStyle = c.color
+            g.lineWidth = 2.5; g.strokeStyle = ringStyle(g, c.type, x, y, cw, ch); g.stroke()
+            g.fillStyle = ringStyle(g, c.type, x, y, cw, ch)
             g.fillRect(x + 12, y + ch - 5, (cw - 24) * clamp(c.frac, 0, 1), 2.5)
             g.textAlign = 'left'; g.textBaseline = 'middle'
             let iw
@@ -4667,7 +4773,7 @@ function drawHUD(){
     const m = scoreMult()
     let top = 0
     for(const b of balls) top = Math.max(top, b.combo)
-    const bx = 300, by = 11
+    const bx = 390, by = 11
     rr(g, bx, by + 5, 62, 22, 5)
     g.fillStyle = 'rgba(58,67,87,.45)'; g.fill()
     g.lineWidth = 1; g.strokeStyle = m > 1.02 ? '#7a6a3a' : (m < 0.98 ? '#4a6078' : '#4a5468'); g.stroke()
@@ -4683,19 +4789,19 @@ function drawHUD(){
     const dCol = drained ? '#ff6b60' : (dm > 1.01 ? '#ff9a3c' : (dm < 0.99 ? '#8fb4d8' : '#8c98ad'))
     const dTxt = '×' + fmtD(hp_.full) + (drained ? ' (' + fmtD(dm) + ')' : '')      // live: full power, with the temporarily drained power in brackets
     g.textBaseline = 'alphabetic'; g.fillStyle = dCol
-    g.font = '700 15px "Barlow Condensed", Arial, sans-serif'; g.fillText('DMG', 520, 44)
+    g.font = '700 15px "Barlow Condensed", Arial, sans-serif'; g.fillText('DMG', 610, 44)
     let dfs = 28
     g.font = '400 ' + dfs + 'px Bungee, Impact, sans-serif'
     while(dfs > 16 && g.measureText(dTxt).width > 130){ dfs--; g.font = '400 ' + dfs + 'px Bungee, Impact, sans-serif' }
-    g.lineWidth = 3; g.strokeStyle = 'rgba(0,0,0,.6)'; g.strokeText(dTxt, 558, 46)
-    g.fillText(dTxt, 558, 46)
+    g.lineWidth = 3; g.strokeStyle = 'rgba(0,0,0,.6)'; g.strokeText(dTxt, 648, 46)
+    g.fillText(dTxt, 648, 46)
 
     // lives
     g.textBaseline = 'alphabetic'
-    g.font = '700 14px "Barlow Condensed", Arial, sans-serif'; g.fillStyle = '#8c98ad'; g.fillText('BALLS', 700, 24)
+    g.font = '700 14px "Barlow Condensed", Arial, sans-serif'; g.fillStyle = '#8c98ad'; g.fillText('BALLS', 790, 24)
     const spare = Math.max(0, lives - 1)          // the ball in play isn't counted
-    if(spare <= 3){ for(let i = 0; i < spare; i++) g.drawImage(spr.ball, 701 + i * 17, 31, 13, 13) }
-    else { g.drawImage(spr.ball, 701, 31, 13, 13); g.fillStyle = '#fff'; g.font = '700 16px "Barlow Condensed", Arial, sans-serif'; g.fillText('×' + spare, 701 + 19, 43) }      // more than 3 spare balls: one ball and a count
+    if(spare <= 3){ for(let i = 0; i < spare; i++) g.drawImage(spr.ball, 791 + i * 17, 31, 13, 13) }
+    else { g.drawImage(spr.ball, 791, 31, 13, 13); g.fillStyle = '#fff'; g.font = '700 16px "Barlow Condensed", Arial, sans-serif'; g.fillText('×' + spare, 791 + 19, 43) }      // more than 3 spare balls: one ball and a count
 
     // level
     g.textAlign = 'right'
@@ -4880,8 +4986,8 @@ function drawHUDMobile(){
         for(const c of show){
             rr(g, chipX, y2 - cH / 2, cW, cH, 7)
             g.fillStyle = 'rgba(14,17,25,.95)'; g.fill()
-            g.lineWidth = 1.6; g.strokeStyle = c.color; g.stroke()
-            g.fillStyle = c.color
+            g.lineWidth = 1.6; g.strokeStyle = ringStyle(g, c.type, chipX, y2 - cH / 2, cW, cH); g.stroke()
+            g.fillStyle = ringStyle(g, c.type, chipX, y2 - cH / 2, cW, cH)
             g.fillRect(chipX + 4, y2 + cH / 2 - 3, (cW - 8) * clamp(c.frac, 0, 1), 2)
             g.textAlign = 'left'
             const fsz = Math.min(11, cH * 0.55)
@@ -5173,16 +5279,16 @@ window.addEventListener('keydown', e => {
         Snd.resume()
         if(!e.repeat) pressDown(false)
     }
-    else if(e.code === 'ArrowLeft' || e.code === 'KeyA') keys.l = true
-    else if(e.code === 'ArrowRight' || e.code === 'KeyD') keys.r = true
+    else if(e.code === 'ArrowLeft') keys.l = true
+    else if(e.code === 'ArrowRight') keys.r = true
 })
 window.addEventListener('pointerup', e => { if(e.pointerType === 'touch') touchUp(e); pressUp() })
 window.addEventListener('pointercancel', () => { charging = false; chargeT = 0; tp.id = null; clearTimeout(tp.holdT) })
 window.addEventListener('keyup', e => {
     if(e.code === 'Space' && !(e.target && e.target.tagName === 'INPUT') && (ov.classList.contains('show') || $('popLayer').classList.contains('show'))) e.preventDefault()
     if(e.code === 'Space') pressUp()
-    if(e.code === 'ArrowLeft' || e.code === 'KeyA') keys.l = false
-    else if(e.code === 'ArrowRight' || e.code === 'KeyD') keys.r = false
+    if(e.code === 'ArrowLeft') keys.l = false
+    else if(e.code === 'ArrowRight') keys.r = false
 })
 window.addEventListener('blur', () => { keys.l = keys.r = false; pause() })
 document.addEventListener('visibilitychange', () => { if(document.hidden) pause(); else keepAwake(); Snd.hidden(document.hidden) })
