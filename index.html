@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="bb-version" content="1.6">
+<meta name="bb-version" content="1.5">
 <script>
 // cache buster: re-check this page with the server; if it now carries another version, reload it as ?v=<that version>
 if(/^https?:/.test(location.protocol)) fetch(location.href, {cache: 'no-cache'}).then(r => r.ok ? r.text() : '').then(t => {
@@ -521,7 +521,7 @@ window.bbTrack = function(name, params){
 'use strict'
 
 /* =====================================================================
-   BLAST BREAKER   (v1.6)
+   BLAST BREAKER   (v1.5)
    - Every tunable number lives in CFG (below).
    - File map: CFG -> helpers -> audio -> sprites/pills -> state -> progress/
      trophies -> intro cards -> physics/scoring -> bricks & levels -> balls ->
@@ -3508,8 +3508,8 @@ function showMenu(){ mpEnd(); clearRun()                  // TITLE SCREEN (leavi
     for(const pair of [[kids[2], kids[3]]]){
         const row = document.createElement('div'); row.className = 'sec'; pair.forEach(k => row.appendChild(k)); bx.appendChild(row)
     }
-    const ver = document.createElement('div'); ver.className = 'ver'; ver.title = 'Blast Breaker v1.6'
-    ver.innerHTML = '<span>Blast Breaker v1.6</span><span>·</span><span>© 2026</span><span>·</span><a href="mailto:6figurelogic@gmail.com?subject=Blast%20Breaker%20feedback" target="_blank" rel="noopener" id="fbLink">Feedback</a>'
+    const ver = document.createElement('div'); ver.className = 'ver'; ver.title = 'Blast Breaker v1.5'
+    ver.innerHTML = '<span>Blast Breaker v1.5</span><span>·</span><span>© 2026</span><span>·</span><a href="mailto:6figurelogic@gmail.com?subject=Blast%20Breaker%20feedback" target="_blank" rel="noopener" id="fbLink">Feedback</a>'
     $('pBtns').after(ver)
     $('fbLink').addEventListener('click', () => trk('feedback_click'))
     wireChaos()
@@ -4704,24 +4704,33 @@ function drawBrickOverlays(){
 }
 
 // active-effect chips for the HUD (icon + stack / time left)
+const barSpan = {}   // per effect: end time last seen, and the time left at that moment
 function chipList(){
     const out = []
-    const add = (key, txt, left, total = 30) => out.push({key, icon: PILLS[key].icon, chipSize: PILLS[key].chipSize, txt, color: PILLS[key].color, type: PILLS[key], frac: left === undefined ? 1 : left / total})
+    const add = (key, txt, left, until) => {
+        let frac = 1
+        if(until !== undefined){
+            let t = barSpan[key]
+            if(!t || t.until !== until) t = barSpan[key] = {until, span: until - gt}   // new or extended: bar jumps to full
+            frac = t.span > 0 ? left / t.span : 0
+        }
+        out.push({key, icon: PILLS[key].icon, chipSize: PILLS[key].chipSize, txt, color: PILLS[key].color, type: PILLS[key], frac})
+    }
     for(const g in effects){
         const net = netOf(g)
         if(!net) continue
         const left = Math.max(0, effects[g].until - gt)
         const label = g === 'mass' ? MATERIALS[net] + ' ' : (Math.abs(net) > 1 ? Math.abs(net) + 'x ' : '')
-        add(GROUP_PILLS[g][net > 0 ? 0 : 1], label + Math.ceil(left) + 's', left)
+        add(GROUP_PILLS[g][net > 0 ? 0 : 1], label + Math.ceil(left) + 's', left, effects[g].until)
     }
-    if(fireActive()) add('fire', Math.ceil(fireUntil - gt) + 's', fireUntil - gt)
-    if(tntActive()) add('tntTouch', Math.ceil(tntUntil - gt) + 's', tntUntil - gt)
-    if(scoreXActive()) add('doublePts', (scoreN > 1 ? Math.pow(2, scoreN) + 'x ' : '') + Math.ceil(scoreUntil - gt) + 's', scoreUntil - gt)
-    if(shieldActive()) add('shield', Math.ceil(shieldUntil - gt) + 's', shieldUntil - gt, shieldSecs())     // bar is full at the shield's own length
+    if(fireActive()) add('fire', Math.ceil(fireUntil - gt) + 's', fireUntil - gt, fireUntil)
+    if(tntActive()) add('tntTouch', Math.ceil(tntUntil - gt) + 's', tntUntil - gt, tntUntil)
+    if(scoreXActive()) add('doublePts', (scoreN > 1 ? Math.pow(2, scoreN) + 'x ' : '') + Math.ceil(scoreUntil - gt) + 's', scoreUntil - gt, scoreUntil)
+    if(shieldActive()) add('shield', Math.ceil(shieldUntil - gt) + 's', shieldUntil - gt, shieldUntil)
     if(stickyUses > 0) add('sticky', '×' + stickyUses)
     if(laserShots > 0) add('laser', '×' + laserShots)
-    { const own = bholes.filter(h => !h.chaos); if(own.length){ const left = Math.max(...own.map(h => h.until - gt)); add('blackhole', '×' + own.length + ' ' + Math.ceil(left) + 's', left) } }
-    { const own = wholes.filter(h => !h.chaos); if(own.length){ const left = Math.max(...own.map(h => h.until - gt)); add('whitehole', '×' + own.length + ' ' + Math.ceil(left) + 's', left) } }
+    { const own = bholes.filter(h => !h.chaos); if(own.length){ const until = Math.max(...own.map(h => h.until)), left = until - gt; add('blackhole', '×' + own.length + ' ' + Math.ceil(left) + 's', left, until) } }
+    { const own = wholes.filter(h => !h.chaos); if(own.length){ const until = Math.max(...own.map(h => h.until)), left = until - gt; add('whitehole', '×' + own.length + ' ' + Math.ceil(left) + 's', left, until) } }
     if(balls.length > 1) add('multi', balls.length + ' balls')
     return out
 }
@@ -4732,6 +4741,15 @@ function drawChip(g, c, x, y, cw, ch){
             g.lineWidth = 2.5; g.strokeStyle = ringStyle(g, c.type, x, y, cw, ch); g.stroke()
             g.fillStyle = ringStyle(g, c.type, x, y, cw, ch)
             g.fillRect(x + 12, y + ch - 5, (cw - 24) * clamp(c.frac, 0, 1), 2.5)
+            if(c.key === 'multi'){                       // HUD only: "Multi x#" then the ball
+                const t = 'Multi x' + balls.length
+                g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = '#fff'
+                g.font = '700 15px "Barlow Condensed", Arial, sans-serif'
+                g.fillText(t, x + 9, y + 12)
+                const tw = g.measureText(t).width
+                g.font = iconFont(14); g.fillText('🟡', x + 9 + tw + 5, y + 11.5)
+                return
+            }
             g.textAlign = 'left'; g.textBaseline = 'middle'
             let iw
             if(c.key === 'laser'){                       // horizontal laser pulse instead of the gun emoji
@@ -4751,6 +4769,19 @@ function drawChip(g, c, x, y, cw, ch){
             g.fillText(c.txt, x + 9 + iw + 6, y + 12)
 }
 
+// narrowest a desktop chip can be without squeezing its contents
+function chipMinWidth(g, c){
+    g.font = '700 15px "Barlow Condensed", Arial, sans-serif'
+    if(c.key === 'multi') return g.measureText('Multi x' + balls.length).width + 37
+    const tw = g.measureText(c.txt).width
+    let iw = 30                                   // laser beam graphic
+    if(c.key !== 'laser'){
+        const n = glyphCount(c.icon)
+        g.font = iconFont(c.chipSize || (n <= 1 ? 16 : n === 2 ? 14 : 12))
+        iw = g.measureText(c.icon).width
+    }
+    return iw + tw + 24
+}
 // top bar: score, level, lives, multiplier, damage readout, effect chips (desktop layout; mobile delegates below)
 function drawHUD(){
     if(MOB){ drawHUDMobile(); return }
@@ -4818,13 +4849,23 @@ function drawHUD(){
     // buff chips
     const chips = chipList()
     if(chips.length){
-        const cw = 104, ch = 26, gap = 6
-        let x = (W - (chips.length * cw + (chips.length - 1) * gap)) / 2
+        const ch = 26, gap = 6, avail = W - 16 - (chips.length - 1) * gap
+        const mins = chips.map(c => chipMinWidth(g, c))
+        const bases = mins.map(m => Math.max(104, m))              // long labels (materials) get extra width
+        const slack = bases.reduce((t, b, i) => t + b - mins[i], 0)
+        const squeeze = slack > 0 ? Math.min(1, Math.max(0, bases.reduce((t, b) => t + b, 0) - avail) / slack) : 0
+        const widths = bases.map((b, i) => b - (b - mins[i]) * squeeze)     // chips with the most spare room give up the most
+        const row = widths.reduce((t, w) => t + w, 0) + (chips.length - 1) * gap
+        const fit = Math.min(1, (W - 16) / row)                    // still too wide at minimum widths: shrink the whole row
         const y = CFG.ceiling + 6
-        for(const c of chips){
-            drawChip(g, c, x, y, cw, ch)
-            x += cw + gap
+        g.save()
+        g.translate((W - row * fit) / 2, y); g.scale(fit, fit)
+        let x = 0
+        for(let i = 0; i < chips.length; i++){
+            drawChip(g, chips[i], x, 0, widths[i], ch)
+            x += widths[i] + gap
         }
+        g.restore()
     }
 }
 
@@ -4964,36 +5005,30 @@ function drawHUDMobile(){
         g.fillStyle = '#5a6578'
         g.fillText('no active effects', L + Wcss / 2, y2)
     } else {
-        const order = ['fire','laser','sticky','shield','tntTouch','doublePts','multi',
-                       'speedUp','speedDown','ballBig','ballSmall','massUp','massDown',
-                       'paddleBig','paddleSmall','blackhole','whitehole']
-        const show = chips.slice().sort((a, b) => {
-            const ia = order.indexOf(a.key), ib = order.indexOf(b.key)
-            return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib)
-        })
-        const gap = 5
-        const cH = Math.min(22, botBarH - 10)
-        let cW = Math.min(76, (Wcss - pad * 2 - (show.length - 1) * gap) / show.length)
-        cW = Math.max(40, cW)
-        // drop lowest priority if still overflow
-        while(show.length > 1 && show.length * cW + (show.length - 1) * gap > Wcss - pad * 2){
-            show.pop()
-            cW = Math.max(40, Math.min(76, (Wcss - pad * 2 - (show.length - 1) * gap) / show.length))
-        }
-        const total = show.length * cW + (show.length - 1) * gap
-        let chipX = L + (Wcss - total) / 2
+        const cols = [['laser','sticky','paddleBig','paddleSmall'],
+                      ['fire','tntTouch','speedUp','speedDown','ballBig','ballSmall','massUp','massDown'],
+                      ['multi','doublePts','shield'],
+                      ['blackhole','whitehole']]
+        const gap = 5, rowGap = 2
+        const cH = Math.min(18, (botBarH - 6 - rowGap * 4) / 5)
+        const cW = Math.min(110, (Wcss - pad * 2 - gap * 3) / 4)
+        const left = L + (Wcss - cW * 4 - gap * 3) / 2
+        const show = cols.flatMap((keys, col) => keys.map(k => chips.find(c => c.key === k)).filter(Boolean)
+            .map((c, row) => ({...c, x: left + col * (cW + gap), y: bot + 4 + row * (cH + rowGap) + cH / 2})))
         g.textBaseline = 'middle'
         for(const c of show){
+            const chipX = c.x, y2 = c.y
             rr(g, chipX, y2 - cH / 2, cW, cH, 7)
             g.fillStyle = 'rgba(14,17,25,.95)'; g.fill()
             g.lineWidth = 1.6; g.strokeStyle = ringStyle(g, c.type, chipX, y2 - cH / 2, cW, cH); g.stroke()
             g.fillStyle = ringStyle(g, c.type, chipX, y2 - cH / 2, cW, cH)
             g.fillRect(chipX + 4, y2 + cH / 2 - 3, (cW - 8) * clamp(c.frac, 0, 1), 2)
             g.textAlign = 'left'
-            const fsz = Math.min(11, cH * 0.55)
+            const fsz = Math.min(11, cH * 0.7)
             g.font = '700 ' + fsz + 'px "Barlow Condensed", Arial, sans-serif'
             g.fillStyle = '#fff'
             let label = (c.icon ? c.icon + ' ' : '') + c.txt, tx = chipX + 4
+            if(c.key === 'multi') label = 'Multi x' + balls.length + ' 🟡'
             if(c.chipSize){                          // big / small ball share a glyph: draw it at its own size, as on desktop
                 const slot = Math.min(16, cH * 0.75)
                 g.font = iconFont(slot * c.chipSize / 22); g.textAlign = 'center'
@@ -5001,9 +5036,7 @@ function drawHUDMobile(){
                 g.textAlign = 'left'; g.font = '700 ' + fsz + 'px "Barlow Condensed", Arial, sans-serif'
                 tx += slot + 2; label = c.txt
             }
-            while(g.measureText(label).width > chipX + cW - 4 - tx && label.length > 2) label = label.slice(0, -1)
-            g.fillText(label, tx, y2 - 1)
-            chipX += cW + gap
+            g.fillText(label, tx, y2 - 1, chipX + cW - 4 - tx)
         }
     }
 
@@ -5384,14 +5417,14 @@ function fit(){
     if(MOB && MOB.outerHud){
         // Top score bar + bottom effects bar; split leftover so some sits ABOVE the playfield.
         const topBar = (MOB.portrait ? 40 : 36) * dpr
-        const minBot = 44 * dpr
+        const minBot = (MOB.portrait ? 104 : 76) * dpr
         px = Math.min(aw / W, (ah - topBar - minBot) / H)
         const worldH = H * px
         const leftover = Math.max(0, ah - topBar - worldH)
-        // ~28% of leftover above the world (breathing room under the HUD), rest below
-        const gapAbove = Math.min(leftover * 0.30, 28 * dpr)
+        // ~28% of spare space above the world (breathing room under the HUD), rest below
+        const gapAbove = Math.min(Math.max(0, leftover - minBot) * 0.30, 28 * dpr)
         const below = leftover - gapAbove
-        const botBar = Math.max(minBot, Math.min(72 * dpr, below))
+        const botBar = Math.max(minBot, Math.min(104 * dpr, below))
         offX = safe.l * dpr + (aw - W * px) / 2
         offY = safe.t * dpr + topBar + gapAbove
         MOB.k = px / dpr
